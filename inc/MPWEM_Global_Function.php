@@ -422,14 +422,47 @@
 				return (bool) apply_filters( 'mep_user_can_register_for_event', $allowed, $event_id, $user_id );
 			}
 			/**
+			 * Whether a bookable ticket-selling event has zero seats left for its upcoming occurrence.
+			 */
+			public static function is_sold_out_event( $event_id ): bool {
+				if ( ! self::is_bookable_event( $event_id ) ) {
+					return false;
+				}
+				if ( 'on' !== self::get_event_mode( $event_id ) ) {
+					return false;
+				}
+				$ticket_types = self::get_post_info( $event_id, 'mep_event_ticket_type', [] );
+				$global_qty   = self::get_post_info( $event_id, 'enable_global_qty', 'off' );
+				if ( ( ! is_array( $ticket_types ) || count( $ticket_types ) === 0 ) && 'on' !== $global_qty ) {
+					return false;
+				}
+				$recurring     = self::get_post_info( $event_id, 'mep_enable_recurring', 'no' );
+				$upcoming_date = 'no' === $recurring
+					? self::get_post_info( $event_id, 'event_start_datetime', '' )
+					: MPWEM_Functions::get_upcoming_date_time( $event_id );
+				if ( '' === $upcoming_date ) {
+					$upcoming_date = MPWEM_Functions::get_upcoming_date_time( $event_id );
+				}
+				$total_sold      = function_exists( 'mep_ticket_type_sold' ) ? (int) mep_ticket_type_sold( $event_id, '', $upcoming_date ) : (int) MPWEM_Functions::get_total_sold( $event_id, $upcoming_date );
+				$total_ticket    = (int) MPWEM_Functions::get_total_ticket( $event_id, $upcoming_date );
+				$total_reserve   = (int) MPWEM_Functions::get_reserve_ticket( $event_id, $upcoming_date );
+				$total_available = $total_ticket - ( $total_sold + $total_reserve );
+				return $total_available <= 0;
+			}
+			/**
 			 * Call-to-action label for an event-list card. Bookable events keep the
-			 * existing "Book"; everything else invites the visitor to read on instead of
-			 * promising a booking that the details page cannot deliver.
+			 * existing "Book" (or "Sold Out" when no seats remain); everything else
+			 * invites the visitor to read on instead of promising a booking that the
+			 * details page cannot deliver.
 			 */
 			public static function get_list_button_label( $event_id ): string {
-				$label = self::is_bookable_event( $event_id )
-					? __( 'Book', 'mage-eventpress' )
-					: __( 'View More', 'mage-eventpress' );
+				if ( ! self::is_bookable_event( $event_id ) ) {
+					$label = __( 'View More', 'mage-eventpress' );
+				} elseif ( self::is_sold_out_event( $event_id ) ) {
+					$label = __( 'Sold Out', 'mage-eventpress' );
+				} else {
+					$label = __( 'Book', 'mage-eventpress' );
+				}
 				return (string) apply_filters( 'mpwem_list_button_label', $label, $event_id );
 			}
 			/**

@@ -809,9 +809,13 @@
 				$event_list_setting_sec   = is_array($event_infos) && array_key_exists( 'event_list_setting_sec', $event_infos ) ? $event_infos['event_list_setting_sec'] : [];
 				$event_list_setting_sec   = empty( $event_list_setting_sec ) && ! is_array( $event_list_setting_sec ) ? [] : $event_list_setting_sec;
 				$mep_hide_event_hover_btn = is_array($event_list_setting_sec) && array_key_exists( 'mep_hide_event_hover_btn', $event_list_setting_sec ) ? $event_list_setting_sec['mep_hide_event_hover_btn'] : 'no';
-				if ( 'yes' == $mep_hide_event_hover_btn ) { ?>
+				if ( 'yes' == $mep_hide_event_hover_btn ) {
+					$hover_label = ! MPWEM_Global_Function::is_bookable_event( $event_id )
+						? __( 'View More', 'mage-eventpress' )
+						: ( MPWEM_Global_Function::is_sold_out_event( $event_id ) ? __( 'Sold Out', 'mage-eventpress' ) : __( 'Book Now', 'mage-eventpress' ) );
+					?>
                     <div class="item_hover_effect">
-                        <a href="<?php echo esc_url( get_the_permalink( $event_id ) ); ?>"><?php echo esc_html( MPWEM_Global_Function::is_bookable_event( $event_id ) ? __( 'Book Now', 'mage-eventpress' ) : __( 'View More', 'mage-eventpress' ) ); ?></a>
+                        <a href="<?php echo esc_url( get_the_permalink( $event_id ) ); ?>"><?php echo esc_html( $hover_label ); ?></a>
                     </div>
 				<?php }
 			}

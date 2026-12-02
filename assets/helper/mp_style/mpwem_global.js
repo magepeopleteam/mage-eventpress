@@ -352,7 +352,7 @@ function mpwem_resize_bg_image_area(target, bg_url) {
         setTimeout(mpwem_mark_slider_areas_ready, 2800);
     });
     $(document).on('click', 'div.mpwem_style [data-href]', function () {
-        let href = $(this).data('href');
+        let href = mpwem_safe_href($(this).attr('data-href'));
         if (href) {
             let blank = $(this).data('blank');
             if (blank) {
@@ -387,6 +387,25 @@ function mpwem_resize_bg_image_area(target, bg_url) {
         }
     }
 }(jQuery));
+//=============================================================================Safe navigation=================//
+/**
+ * URL for a [data-href] click, or '' when it is not an http(s) URL. The attribute can come
+ * from post content, so a javascript: or data: URL must never be navigated to.
+ */
+function mpwem_safe_href(href) {
+    href = (href === undefined || href === null) ? '' : String(href).trim();
+    if (!href) {
+        return '';
+    }
+    try {
+        let url = new URL(href, document.baseURI);
+        if (url.protocol === 'http:' || url.protocol === 'https:') {
+            return url.href;
+        }
+    } catch (e) {
+    }
+    return '';
+}
 //=============================================================================Change icon and text=================//
 function mpwem_content_icon_change(currentTarget) {
     let openIcon = currentTarget.data('open-icon');
@@ -401,12 +420,12 @@ function mpwem_content_text_change(currentTarget) {
     let closeText = currentTarget.data('close-text');
     closeText = closeText ? closeText : '';
     if (openText || closeText) {
-        let text = currentTarget.find('[data-text]').html();
+        let text = currentTarget.find('[data-text]').text();
         text = text ? text.toString() : ''
         if (text !== openText) {
-            currentTarget.find('[data-text]').html(openText);
+            currentTarget.find('[data-text]').text(openText);
         } else {
-            currentTarget.find('[data-text]').html(closeText);
+            currentTarget.find('[data-text]').text(closeText);
         }
     }
 }
@@ -468,7 +487,7 @@ function mpwem_all_content_change($this) {
         let input_value = $(this).val();
         let input_id = $(this).data('input-text');
         $("[data-input-change='" + input_id + "']").each(function () {
-            $(this).html(input_value);
+            $(this).text(input_value);
         });
     });
     $(document).on('keyup change', '.mpwem_style [data-target-same-input]', function () {
@@ -729,8 +748,16 @@ function mpwem_sticky_management() {
     }
     function collapse_close_inside(currentTarget) {
         let parent_target_close = currentTarget.data('collapse-close-inside');
-        if (parent_target_close) {
-            $(parent_target_close).find('[data-collapse]').each(function () {
+        let $close_inside = $();
+        if (typeof parent_target_close === 'string' && parent_target_close) {
+            try {
+                $close_inside = $(document).find(parent_target_close);
+            } catch (e) {
+                $close_inside = $();
+            }
+        }
+        if ($close_inside.length) {
+            $close_inside.find('[data-collapse]').each(function () {
                 if ($(this).hasClass('mActive')) {
                     let collapse_id = $(this).data('collapse');
                     let target_collapse = $('[data-collapse-target="' + collapse_id + '"]');

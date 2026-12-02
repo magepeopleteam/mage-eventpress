@@ -165,7 +165,70 @@
 			public function time_only( $event_id, $event_infos = [] ) { require MPWEM_Functions::template_path( 'layout/time_only.php' ); }
 			/*************************************/
 			public function faq( $event_id, $event_infos = [] ): void { require MPWEM_Functions::template_path( 'layout/faq.php' ); }
-			public function related( $event_id, $event_infos = [] ): void { require MPWEM_Functions::template_path( 'layout/related_event.php' ); }
+			/**
+			 * Renders the related-events slider and stamps its wrapper with this request's
+			 * related-slider token, so mpwem_script.js only initialises a slider the plugin
+			 * printed itself, never `.mpwem_related_area` markup written in post content.
+			 * The stamp is added here rather than in the template so that themes with an
+			 * older copy of layout/related_event.php keep a working slider.
+			 */
+			public function related( $event_id, $event_infos = [] ): void {
+				ob_start();
+				require MPWEM_Functions::template_path( 'layout/related_event.php' );
+				$html = (string) ob_get_clean();
+				if ( '' === trim( $html ) ) {
+					return;
+				}
+				$html = self::stamp_related_area( $html );
+				if ( did_action( 'wp_enqueue_scripts' ) ) {
+					self::related_slider_assets();
+				} else {
+					add_action( 'wp_enqueue_scripts', [ __CLASS__, 'related_slider_assets' ], 100 );
+				}
+				echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- template output, escaped in the template.
+			}
+			/**
+			 * Adds this request's token to the first element whose class list holds
+			 * `mpwem_related_area` (the plugin template or a theme's copy of it).
+			 */
+			public static function stamp_related_area( string $html ): string {
+				$stamped = preg_replace(
+					'/<([a-z][a-z0-9]*)(\s[^>]*?\bclass\s*=\s*(["\'])(?:(?!\3).)*?(?<![\w-])mpwem_related_area(?![\w-]))/is',
+					'<$1 data-mpwem-related="' . esc_attr( self::related_slider_token() ) . '"$2',
+					$html,
+					1
+				);
+				return is_string( $stamped ) ? $stamped : $html;
+			}
+			/**
+			 * Hands this request's related-slider token to mpwem_script.js and makes sure
+			 * Slick is on the page (it is only enqueued up front on single event pages).
+			 */
+			public static function related_slider_assets(): void {
+				static $done = false;
+				if ( $done ) {
+					return;
+				}
+				$done = true;
+				if ( wp_script_is( 'mpwem_slick', 'registered' ) && ! wp_script_is( 'mpwem_slick', 'enqueued' ) ) {
+					wp_enqueue_style( 'mpwem_slick' );
+					wp_enqueue_style( 'mpwem_slick_theme' );
+					wp_enqueue_script( 'mpwem_slick' );
+				}
+				wp_add_inline_script( 'mpwem_script', 'window.mpwem_related_token=' . wp_json_encode( self::related_slider_token() ) . ';', 'before' );
+			}
+			/**
+			 * A random token for the related-events slider, the same for every slider on
+			 * this request. Post content is saved before the page is built, so it cannot
+			 * carry the value.
+			 */
+			public static function related_slider_token(): string {
+				static $token = null;
+				if ( null === $token ) {
+					$token = wp_generate_password( 24, false, false );
+				}
+				return $token;
+			}
 			public function social( $event_id, $event_infos = [] ): void { require MPWEM_Functions::template_path( 'layout/social.php' ); }
 			public function timeline( $event_id ): void { require MPWEM_Functions::template_path( 'layout/timeline.php' ); }
 			public function event_tags( $event_id ) {

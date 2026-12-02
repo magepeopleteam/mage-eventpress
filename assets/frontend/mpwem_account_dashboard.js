@@ -204,7 +204,7 @@
 					<h3>Order Cancellation Request</h3>
 					<form id="mpwem-cancel-form" method="post">
 						<div class="mpwem-form-group">
-							<label><strong>Order No:</strong> #${orderId}</label>
+							<label><strong>Order No:</strong> #<span class="mpwem-cancel-order-no"></span></label>
 						</div>
 						<div class="mpwem-form-group">
 							<label for="mpwem_order_cancel_reason">
@@ -221,7 +221,7 @@
 							></textarea>
 						</div>
 						<input type="hidden" name="action" value="mep_cancel_req_submit">
-						<input type="hidden" name="order_id" value="${orderId}">
+						<input type="hidden" name="order_id" value="">
 						<div class="mpwem-form-actions">
 							<button type="submit" class="mpwem-btn mpwem-btn-primary" id="mpwem-submit-cancel">
 								<span class="dashicons dashicons-yes"></span>
@@ -238,6 +238,9 @@
 				
 			// Show modal
 			$('#mpwem-cancel-modal-content').html(modalContent);
+			// The order number comes from the link's URL, so it is set as text/value, never as markup.
+			$('#mpwem-cancel-modal-content .mpwem-cancel-order-no').text(orderId);
+			$('#mpwem-cancel-modal-content input[name="order_id"]').val(orderId);
 			$('#mpwem-cancel-modal').fadeIn(300);
 				
 			// Focus on textarea

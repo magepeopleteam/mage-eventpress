@@ -183,7 +183,7 @@ function mpwem_attendee_management(parent, total_qty) {
                         if (form_target.find('[data-seat_name="' + seat_name + '"]').length === 0) {
                             hidden_target.find('.mpwem_ticket_name').text(ticket_name);
                             hidden_target.find('.mep_form_item').attr('data-seat_name', seat_name);
-                            hidden_target.find('.mpwem_ticket_count').html(seat_name).promise().done(function () {
+                            hidden_target.find('.mpwem_ticket_count').text(seat_name).promise().done(function () {
                                 form_target.append(hidden_target.html());
                                 mpwem_enable_attendee_clone(form_target);
                                 form_target.find('.mep-originally-required').attr('required', 'required');
@@ -656,12 +656,29 @@ function mpwem_attendee_management(parent, total_qty) {
     }
 
     $(document).ready(function () {
+        // Token MPWEM_Hooks::related() stamps on the sliders it prints on this page load.
+        // Post content can contain `.mpwem_related_area` markup but cannot know the token,
+        // so it is never handed to Slick.
+        var relatedToken = typeof window.mpwem_related_token === 'string' ? window.mpwem_related_token : '';
         $('.mpwem_related_area').each(function () {
             var $area = $(this);
-            var $slider = $area.find('.related_item');
+            if (!relatedToken || $area.attr('data-mpwem-related') !== relatedToken) {
+                // Not ours (or a page cached before the token existed): show it unstyled.
+                $area.removeClass('on_load_off');
+                return;
+            }
+            var $slider = $area.children('.related_item').first();
             if (!$slider.length || $slider.hasClass('slick-initialized')) {
                 return;
             }
+            if (typeof $.fn.slick !== 'function') {
+                $area.removeClass('on_load_off');
+                return;
+            }
+            // Slick merges a data-slick attribute over the options below (arrows, asNavFor,
+            // appendArrows...), and builds DOM from string options. Only this script's
+            // options may reach it.
+            $slider.removeAttr('data-slick').removeData('slick');
 
             // Drop grid % widths before init so slides don't overflow / look cut.
             $slider.find('.filter_item.mep_event_card, .mep-event-list-loop').each(function () {
@@ -1342,7 +1359,7 @@ let pagination_style=target_data.attr('data-pagination-style');
             let current = $(this).siblings('ul.mp_event_more_date_list');
             if (current.is(':visible')) {
                 let active_text = $(this).data('active-text');
-                $(this).html(active_text);
+                $(this).text(active_text);
                 current.slideUp(200);
             }
         }).promise().done(function () {
@@ -1350,10 +1367,10 @@ let pagination_style=target_data.attr('data-pagination-style');
             if (current_list.length > 0) {
                 if (current_list.is(':visible')) {
                     current_list.slideUp(200);
-                    target.html(target.data('active-text'));
+                    target.text(target.data('active-text'));
                 } else {
                     current_list.slideDown(200);
-                    target.html(target.data('hide-text'));
+                    target.text(target.data('hide-text'));
                 }
             } else {
                 let event_id = target.data('event-id');
@@ -1366,7 +1383,7 @@ let pagination_style=target_data.attr('data-pagination-style');
                     },
                     success: function (data) {
                         $(data).insertAfter(target);
-                        target.html(target.data('hide-text'));
+                        target.text(target.data('hide-text'));
                     }
                 });
             }

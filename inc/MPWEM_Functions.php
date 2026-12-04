@@ -482,6 +482,69 @@
 				return $names;
 			}
 			/**
+			 * A ticket type's Sale Starts or Sale Ends as 'Y-m-d H:i', or '' when it has none.
+			 *
+			 * The saved value joins the date and time with a space, so a ticket without a
+			 * date stores ' '. get_post_info() trims it, but a raw get_post_meta() read
+			 * (the booking calendar) passed ' ' to strtotime(), which is "now": a ticket
+			 * with no Sale Ends read as already closed on sites ahead of UTC, and one with
+			 * no Sale Starts as not yet open on sites behind it. Blank means no limit.
+			 *
+			 * @param mixed  $ticket_type Ticket type row from mep_event_ticket_type.
+			 * @param string $which       'start' or 'end'.
+			 * @return string
+			 */
+			public static function get_ticket_sale_datetime( $ticket_type, $which ) {
+				$key   = 'start' === $which ? 'option_sale_start_date_t' : 'option_sale_end_date_t';
+				$value = is_array( $ticket_type ) && isset( $ticket_type[ $key ] ) && is_scalar( $ticket_type[ $key ] ) ? trim( (string) $ticket_type[ $key ] ) : '';
+				$stamp = '' !== $value ? strtotime( $value ) : false;
+				return false !== $stamp ? date( 'Y-m-d H:i', $stamp ) : '';
+			}
+			/**
+			 * Whether a ticket type is on sale right now under its Sale Starts / Sale Ends.
+			 *
+			 * The same rule the event page applies (templates/layout/ticket_type.php): sale
+			 * periods count only while the event's mep_enable_early_bird_status is on - the
+			 * Modern editor switches it on whenever a ticket has a sale date - a ticket is
+			 * on sale after its Sale Starts and until its Sale Ends, and a blank date sets
+			 * no limit.
+			 *
+			 * @param int   $event_id    Event post ID.
+			 * @param mixed $ticket_type Ticket type row from mep_event_ticket_type.
+			 * @return string 'open', 'not_started' or 'ended'.
+			 */
+			public static function get_ticket_sale_state( $event_id, $ticket_type ) {
+				if ( 'on' !== get_post_meta( $event_id, 'mep_enable_early_bird_status', true ) ) {
+					return 'open';
+				}
+				if ( ! apply_filters( 'mpwem_early_date', true, $ticket_type, $event_id ) ) {
+					return 'not_started';
+				}
+				$end = self::get_ticket_sale_datetime( $ticket_type, 'end' );
+				if ( '' !== $end && strtotime( current_time( 'Y-m-d H:i' ) ) >= strtotime( $end ) ) {
+					return 'ended';
+				}
+				return 'open';
+			}
+			/**
+			 * The configured ticket type a booked ticket name refers to, or null.
+			 *
+			 * @param int    $event_id    Event post ID.
+			 * @param string $ticket_name Ticket name as posted or stored on a cart line.
+			 * @return array|null
+			 */
+			public static function find_ticket_type( $event_id, $ticket_name ) {
+				$wanted       = html_entity_decode( urldecode( (string) $ticket_name ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+				$ticket_types = MPWEM_Global_Function::get_post_info( $event_id, 'mep_event_ticket_type', [] );
+				foreach ( is_array( $ticket_types ) ? $ticket_types : [] as $ticket_type ) {
+					$name = is_array( $ticket_type ) && isset( $ticket_type['option_name_t'] ) ? (string) $ticket_type['option_name_t'] : '';
+					if ( '' !== $name && html_entity_decode( urldecode( $name ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) === $wanted ) {
+						return $ticket_type;
+					}
+				}
+				return null;
+			}
+			/**
 			 * Seats a single ticket type still has on a given date.
 			 *
 			 * @param int    $event_id    Event post ID.

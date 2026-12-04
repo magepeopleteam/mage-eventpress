@@ -1302,6 +1302,29 @@
         return context.$modalMount.find('input[name="mep_enable_early_bird_status"]').first().is(':checked');
     }
 
+    // This editor shows no Early Bird switch: a ticket's own Sale Starts / Sale
+    // Ends put it on a sale period. Keep the hidden event-level switch in step
+    // with the dates (the server derives it the same way when the event is
+    // saved), so dates entered in the ticket card take effect.
+    function syncSalePeriodSwitch($root) {
+        const context = getTicketModalContext($root);
+        const $toggle = context.$modalMount.find('input[name="mep_enable_early_bird_status"]').first();
+        if (!$toggle.length) {
+            return;
+        }
+        let hasDates = false;
+        getTicketRows($root).each(function() {
+            const $row = $(this);
+            const startDate = ($row.find('[name="option_sale_start_date[]"]').first().val() || '').toString().trim();
+            const endDate = ($row.find('[name="option_sale_end_date[]"]').first().val() || '').toString().trim();
+            if (startDate || endDate) {
+                hasDates = true;
+                return false;
+            }
+        });
+        $toggle.prop('checked', hasDates);
+    }
+
     function ticketRowEarlyBirdDates($row) {
         const startDate = ($row.find('[name="option_sale_start_date[]"]').first().val() || '').toString().trim();
         const startTime = ($row.find('[name="option_sale_start_time[]"]').first().val() || '').toString().trim();
@@ -1575,6 +1598,7 @@
             return;
         }
 
+        syncSalePeriodSwitch($root);
         const earlyBirdEnabled = isEarlyBirdEnabled($root);
 
         getPanel($root, '#mpwem_ticket_pricing_settings').find('#mpwem_ticket_summary').toggleClass('is-earlybird', earlyBirdEnabled);
@@ -2714,6 +2738,9 @@
                                 .append($saleEndTimeProxy)
                         )
                 )
+        );
+        $more.append(
+            $('<p class="mpwem-ticket-add__hint"></p>').text('Optional. This ticket is on sale only between these dates (an Early Bird, for example). Leave them empty to sell it for as long as the event is on sale.')
         );
 
         $body.append($more);
@@ -9548,71 +9575,80 @@
             }
         }
 
-        // 5) Early bird: each ticket needs a Start and End sale date/time, End after Start.
+        // 5) Sale period, per ticket and optional: a Sale Starts or Sale Ends needs
+        //    both its date and its time, and the End must be after the Start.
         if (!message) {
-            const earlyBirdOn = $root.find('input[name="mep_enable_early_bird_status"]').first().is(':checked');
-            if (earlyBirdOn) {
-                let $invalidRow = $();
-                let $invalidField = $();
+            let $invalidRow = $();
+            let $invalidField = $();
 
-                $rows.each(function() {
-                    if (message) return;
-                    const $row = $(this);
-                    const $startDate = $row.find('input[name="option_sale_start_date[]"]').first();
-                    const $startTime = $row.find('input[name="option_sale_start_time[]"]').first();
-                    const $endDate = $row.find('input[name="option_sale_end_date[]"]').first();
-                    const $endTime = $row.find('input[name="option_sale_end_time[]"]').first();
+            $rows.each(function() {
+                if (message) return;
+                const $row = $(this);
+                const $startDate = $row.find('input[name="option_sale_start_date[]"]').first();
+                const $startTime = $row.find('input[name="option_sale_start_time[]"]').first();
+                const $endDate = $row.find('input[name="option_sale_end_date[]"]').first();
+                const $endTime = $row.find('input[name="option_sale_end_time[]"]').first();
 
-                    // The hidden date input holds the Y-m-d value; the paired
-                    // visible .date_type field is what we highlight/focus.
-                    const $startDateUI = $startDate.closest('label').find('.date_type').first();
-                    const $endDateUI = $endDate.closest('label').find('.date_type').first();
+                // The hidden date input holds the Y-m-d value; the paired
+                // visible .date_type field is what we highlight/focus.
+                const $startDateUI = $startDate.closest('label').find('.date_type').first();
+                const $endDateUI = $endDate.closest('label').find('.date_type').first();
 
-                    const startDate = ($startDate.val() || '').toString().trim();
-                    const startTime = ($startTime.val() || '').toString().trim();
-                    const endDate = ($endDate.val() || '').toString().trim();
-                    const endTime = ($endTime.val() || '').toString().trim();
+                const startDate = ($startDate.val() || '').toString().trim();
+                const startTime = ($startTime.val() || '').toString().trim();
+                const endDate = ($endDate.val() || '').toString().trim();
+                const endTime = ($endTime.val() || '').toString().trim();
 
-                    [$startTime, $endTime].forEach(function($f) { $f.removeClass('mpwem-field-error'); });
-                    [$startDateUI, $endDateUI].forEach(function($f) { $f.removeClass('mpwem-field-error'); });
+                [$startTime, $endTime].forEach(function($f) { $f.removeClass('mpwem-field-error'); });
+                [$startDateUI, $endDateUI].forEach(function($f) { $f.removeClass('mpwem-field-error'); });
 
-                    if (startDate === '') {
-                        $startDateUI.addClass('mpwem-field-error');
-                        message = 'Early bird is on — set the sale Start date for each ticket.';
-                        $invalidRow = $row; $invalidField = $startDateUI;
-                    } else if (startTime === '') {
-                        $startTime.addClass('mpwem-field-error');
-                        message = 'Early bird is on — set the sale Start time for each ticket.';
-                        $invalidRow = $row; $invalidField = $startTime;
-                    } else if (endDate === '') {
+                if (startTime !== '' && startDate === '') {
+                    $startDateUI.addClass('mpwem-field-error');
+                    message = 'Add a date to the ticket\u2019s Sale Starts, or clear its time.';
+                    $invalidRow = $row; $invalidField = $startDateUI;
+                } else if (startDate !== '' && startTime === '') {
+                    $startTime.addClass('mpwem-field-error');
+                    message = 'Add a time to the ticket\u2019s Sale Starts.';
+                    $invalidRow = $row; $invalidField = $startTime;
+                } else if (endTime !== '' && endDate === '') {
+                    $endDateUI.addClass('mpwem-field-error');
+                    message = 'Add a date to the ticket\u2019s Sale Ends, or clear its time.';
+                    $invalidRow = $row; $invalidField = $endDateUI;
+                } else if (endDate !== '' && endTime === '') {
+                    $endTime.addClass('mpwem-field-error');
+                    message = 'Add a time to the ticket\u2019s Sale Ends.';
+                    $invalidRow = $row; $invalidField = $endTime;
+                } else if (startDate !== '' && endDate !== '') {
+                    const startDT = new Date(startDate + 'T' + startTime);
+                    const endDT = new Date(endDate + 'T' + endTime);
+                    if (!(endDT.getTime() > startDT.getTime())) {
                         $endDateUI.addClass('mpwem-field-error');
-                        message = 'Early bird is on — set the sale End date for each ticket.';
-                        $invalidRow = $row; $invalidField = $endDateUI;
-                    } else if (endTime === '') {
                         $endTime.addClass('mpwem-field-error');
-                        message = 'Early bird is on — set the sale End time for each ticket.';
+                        message = 'The sale End date & time must be later than the Start date & time.';
                         $invalidRow = $row; $invalidField = $endTime;
-                    } else {
-                        const startDT = new Date(startDate + 'T' + startTime);
-                        const endDT = new Date(endDate + 'T' + endTime);
-                        if (!(endDT.getTime() > startDT.getTime())) {
-                            $endDateUI.addClass('mpwem-field-error');
-                            $endTime.addClass('mpwem-field-error');
-                            message = 'The sale End date & time must be later than the Start date & time.';
-                            $invalidRow = $row; $invalidField = $endTime;
-                        }
                     }
-                });
-
-                if (message) {
-                    onFix = function() {
-                        openTicketModal($root, 'edit');
-                        window.setTimeout(function() {
-                            highlightRow($invalidRow);
-                            if ($invalidField.is(':visible')) $invalidField.trigger('focus');
-                        }, 160);
-                    };
                 }
+            });
+
+            if (message) {
+                onFix = function() {
+                    // The sale dates live under "More options" in the inline ticket
+                    // card; open it for that row rather than the ticket modal popup.
+                    const rowIndex = getTicketRows($root).index($invalidRow);
+                    const $card = getInlineTicketAddCard($root);
+                    const openRow = $card.data('mpwemInlineAddRow');
+                    const alreadyOpen = $card.hasClass('is-open') && openRow && openRow[0] === $invalidRow[0];
+                    if (!alreadyOpen && rowIndex > -1) {
+                        openInlineTicketEdit($root, rowIndex);
+                    }
+                    window.setTimeout(function() {
+                        const $more = $card.find('.mpwem-ticket-add__more').first();
+                        if ($more.length && !$more.is(':visible')) {
+                            $card.find('.mpwem-ticket-add__more-toggle').first().trigger('click');
+                        }
+                        scrollToViewportCenter($card);
+                    }, 160);
+                };
             }
         }
 
@@ -10361,7 +10397,7 @@
                 ticket_fields: 'Each ticket type needs a name, price and capacity.',
                 extra_service: 'Each extra service with a name needs a price and available quantity.',
                 global_qty: 'Enter the Total Qty for the Full Event Base global quantity.',
-                early_bird: 'Early bird is on — set the sale Start and End date/time for each ticket.',
+                early_bird: 'A ticket\u2019s Sale Starts or Sale Ends needs both a date and a time.',
                 early_bird_order: 'The sale End date & time must be later than the Start date & time.',
                 date_required: 'Set the event Start and End date & time.',
                 date_order: 'The event End date & time must be later than the Start.',

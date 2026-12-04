@@ -15,8 +15,8 @@
 		}
 		$thumbnail = MPWEM_Global_Function::get_image_url( $speaker_id );
 		$name      = get_the_title( $speaker_id );
-		$role      = get_the_excerpt( $speaker_id );
-		$bio       = wp_trim_words( wp_strip_all_tags( get_post_field( 'post_content', $speaker_id ) ), 18, '…' );
+		$role      = MPWEM_Functions::get_speaker_role( $speaker_id );
+		$bio       = post_password_required( $speaker_id ) ? '' : wp_trim_words( wp_strip_all_tags( get_post_field( 'post_content', $speaker_id ) ), 18, '…' );
 		if ( ! $role && $bio ) {
 			$role = __( 'Performer', 'mage-eventpress' );
 		}

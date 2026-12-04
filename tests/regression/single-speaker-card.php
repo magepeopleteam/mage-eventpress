@@ -62,11 +62,23 @@
 					WP_CLI::error( 'Could not create a test speaker: ' . $id->get_error_message() );
 				}
 				self::$posts[]       = (int) $id;
-				self::$excerpts[ $id ] = $excerpt;
+				self::set_excerpt( (int) $id, $excerpt );
 				if ( $image ) {
 					self::$with_image[] = (int) $id;
 				}
 				return (int) $id;
+			}
+
+			/**
+			 * Store a speaker's excerpt as saved, without kses, so hostile text reaches the
+			 * template. The role is read from the post (MPWEM_Functions::get_speaker_role()),
+			 * not through the get_the_excerpt filter.
+			 */
+			public static function set_excerpt( $id, $excerpt ) {
+				global $wpdb;
+				self::$excerpts[ $id ] = $excerpt;
+				$wpdb->update( $wpdb->posts, array( 'post_excerpt' => $excerpt ), array( 'ID' => $id ) );
+				clean_post_cache( $id );
 			}
 
 			/** Render the plugin's own default speaker template (never a theme override). */
@@ -99,15 +111,7 @@
 		}
 	}
 
-	// Test-only data: forced excerpts/titles and a fake featured image, scoped to the test posts.
-	add_filter(
-		'get_the_excerpt',
-		static function ( $excerpt, $post ) {
-			return ( $post && isset( MEP_SSC_Run::$excerpts[ $post->ID ] ) ) ? MEP_SSC_Run::$excerpts[ $post->ID ] : $excerpt;
-		},
-		99,
-		2
-	);
+	// Test-only data: forced titles and a fake featured image, scoped to the test posts.
 	add_filter(
 		'the_title',
 		static function ( $title, $id = 0 ) {
@@ -145,7 +149,7 @@
 	$other      = MEP_SSC_Run::speaker( 'Second Speaker', $long_role );
 	$hostile    = MEP_SSC_Run::speaker( 'Hostile', '' );
 	MEP_SSC_Run::$titles[ $hostile ]   = '<img src=x onerror=alert(1)>Eve';
-	MEP_SSC_Run::$excerpts[ $hostile ] = '"><script>alert(2)</script> payload that is long enough to collapse behind the read more toggle of the single card';
+	MEP_SSC_Run::set_excerpt( $hostile, '"><script>alert(2)</script> payload that is long enough to collapse behind the read more toggle of the single card, even once its markup is dropped' );
 
 	WP_CLI::log( 'One speaker: full-width profile card' );
 	$x     = MEP_SSC_Run::xpath( MEP_SSC_Run::render( array( (string) $solo ) ) );
@@ -217,9 +221,10 @@
 	$html = MEP_SSC_Run::render( array( $hostile ) );
 	$x    = MEP_SSC_Run::xpath( $html );
 	MEP_SSC_Run::check( 'no script element or onerror image from title or role', 0 === $x->query( '//script' )->length && 0 === $x->query( '//*[@onerror]' )->length );
-	MEP_SSC_Run::check( 'title and role printed as text', false !== strpos( $html, '&lt;img src=x onerror=alert(1)&gt;Eve' ) && false !== strpos( $html, '&lt;script&gt;' ) );
+	MEP_SSC_Run::check( 'title printed as text, role markup dropped', false !== strpos( $html, '&lt;img src=x onerror=alert(1)&gt;Eve' ) && false === stripos( $html, '<script' ) && false === strpos( $html, 'alert(2)' ) );
 	$hostile_text = $x->query( '//span[' . MEP_SSC_Run::has_class( 'mep-default-speaker__role-text' ) . ']' );
-	MEP_SSC_Run::check( 'role attributes keep the payload as data', 1 === $hostile_text->length && MEP_SSC_Run::$excerpts[ $hostile ] === $hostile_text->item( 0 )->getAttribute( 'data-full' ) );
+	$hostile_role = trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( MEP_SSC_Run::$excerpts[ $hostile ] ) ) );
+	MEP_SSC_Run::check( 'role attributes hold the plain-text role', 1 === $hostile_text->length && $hostile_role === $hostile_text->item( 0 )->getAttribute( 'data-full' ), $hostile_text->length ? $hostile_text->item( 0 )->getAttribute( 'data-full' ) : '' );
 
 	MEP_SSC_Run::cleanup();
 	$failed = array_keys( array_filter( MEP_SSC_Run::$results, static function ( $ok ) {

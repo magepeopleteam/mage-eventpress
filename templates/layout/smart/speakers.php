@@ -22,8 +22,8 @@
 		}
 		$thumbnail = MPWEM_Global_Function::get_image_url( $speaker_id );
 		$name      = get_the_title( $speaker_id );
-		$role      = trim( (string) get_the_excerpt( $speaker_id ) );
-		if ( ! $role ) {
+		$role      = MPWEM_Functions::get_speaker_role( $speaker_id );
+		if ( ! $role && ! post_password_required( $speaker_id ) ) {
 			$role = wp_trim_words( wp_strip_all_tags( (string) get_post_field( 'post_content', $speaker_id ) ), 8, '…' );
 		}
 		$initial   = function_exists( 'mb_substr' ) ? mb_strtoupper( mb_substr( $name, 0, 1 ) ) : strtoupper( substr( $name, 0, 1 ) );

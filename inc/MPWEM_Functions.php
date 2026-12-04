@@ -106,6 +106,33 @@
 				return $default_dir . $file_name;
 			}
 			/**
+			 * A speaker's role line (the speaker's excerpt) as plain text, or ''.
+			 *
+			 * Not get_the_excerpt(): themes filter it to append a "Read More" link, which
+			 * points at the page being viewed (the event), and the speaker cards printed
+			 * that link escaped, as visible markup. This reads the speaker's own excerpt,
+			 * or builds the automatic one from its content the way WordPress does, without
+			 * the theme's "more" output.
+			 *
+			 * @param int $speaker_id Speaker post ID.
+			 * @return string
+			 */
+			public static function get_speaker_role( $speaker_id ) {
+				$speaker_id = absint( $speaker_id );
+				if ( ! $speaker_id || post_password_required( $speaker_id ) ) {
+					return '';
+				}
+				$text = (string) get_post_field( 'post_excerpt', $speaker_id, 'raw' );
+				if ( '' === trim( $text ) ) {
+					$text = strip_shortcodes( (string) get_post_field( 'post_content', $speaker_id, 'raw' ) );
+					if ( function_exists( 'excerpt_remove_blocks' ) ) {
+						$text = excerpt_remove_blocks( $text );
+					}
+					$text = wp_trim_words( wp_strip_all_tags( $text ), (int) apply_filters( 'excerpt_length', 55 ), '…' );
+				}
+				return trim( (string) preg_replace( '/\s+/u', ' ', html_entity_decode( wp_strip_all_tags( $text ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) );
+			}
+			/**
 			 * Block theme footer rendered by template_header() for template_footer(); null while
 			 * the theme's own header.php/footer.php are in use.
 			 *

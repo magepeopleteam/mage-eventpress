@@ -1774,9 +1774,7 @@ if ( ! class_exists( 'MPWEM_Calendar_Ajax' ) ) {
 			$early_date             = apply_filters( 'mpwem_early_date', true, $ticket, $event_id );
 
 			if ( $early_date ) {
-				$sale_end_datetime = isset( $ticket['option_sale_end_date_t'] ) && ! empty( $ticket['option_sale_end_date_t'] )
-					? date( 'Y-m-d H:i', strtotime( $ticket['option_sale_end_date_t'] ) )
-					: '';
+				$sale_end_datetime = MPWEM_Functions::get_ticket_sale_datetime( $ticket, 'end' );
 
 				if ( $sale_end_datetime ) {
 					$current_time = current_time( 'Y-m-d H:i' );

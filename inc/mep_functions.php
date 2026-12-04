@@ -7623,7 +7623,8 @@ function mep_change_date_status() {
             if ( $early_bird_status !== 'on' ) {
                 return $return;
             }
-            $sale_start_datetime = is_array($ticket_type) && array_key_exists( 'option_sale_start_date_t', $ticket_type ) && !empty($ticket_type['option_sale_start_date_t']) ? date('Y-m-d H:i', strtotime($ticket_type['option_sale_start_date_t'])) : '';
+            // A blank Sale Starts (saved as ' ') sets no limit; see get_ticket_sale_datetime().
+            $sale_start_datetime = MPWEM_Functions::get_ticket_sale_datetime( $ticket_type, 'start' );
             if ($sale_start_datetime) {
                 $current_time = current_time('Y-m-d H:i');
                 if (strtotime($current_time) > strtotime($sale_start_datetime)) {

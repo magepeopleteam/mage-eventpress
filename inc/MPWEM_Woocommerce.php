@@ -532,6 +532,16 @@
 								__( '%s was removed from your cart because the selected date is no longer available.', 'mage-eventpress' ),
 								esc_html( $title )
 							);
+						} elseif ( '' !== ( $closed_ticket = self::get_closed_ticket_name( $event_id, isset( $values['event_ticket_info'] ) ? $values['event_ticket_info'] : array() ) ) ) {
+							// The line was priced when it was added; its tickets must still be on
+							// sale when the order is placed (an Early Bird kept in the cart past its
+							// Sale Ends would otherwise check out at the early price).
+							$reason = sprintf(
+								/* translators: 1: event name, 2: ticket type name. */
+								__( '%1$s was removed from your cart because %2$s tickets are no longer on sale.', 'mage-eventpress' ),
+								esc_html( $title ),
+								esc_html( $closed_ticket )
+							);
 						}
 					}
 					if ( '' !== $reason ) {
@@ -922,6 +932,12 @@
 					$rejection = __( 'Ticket and extra service quantities must be whole numbers. Please choose your tickets again on the event page.', 'mage-eventpress' );
 				} elseif ( ! self::has_ticket_selection( $ticket_info ) ) {
 					$rejection = __( 'Please select at least one ticket on the event page before booking.', 'mage-eventpress' );
+				} elseif ( '' !== ( $closed_ticket = self::get_closed_ticket_name( $event_id, $ticket_info ) ) ) {
+					$rejection = sprintf(
+						/* translators: %s: ticket type name. */
+						__( '%s tickets are not on sale at the moment. Please choose your tickets again on the event page.', 'mage-eventpress' ),
+						$closed_ticket
+					);
 				} else {
 					$rejection = MPWEM_Functions::get_booking_quantity_rejection( $event_id, $ticket_info, self::get_posted_event_date( $event_id ) );
 					if ( '' === $rejection ) {
@@ -1037,6 +1053,32 @@
 				}
 				$dates = MPWEM_Functions::get_dates( $event_id );
 				return is_array( $dates ) && sizeof( $dates ) > 0;
+			}
+			/**
+			 * The first chosen ticket type that is outside its sale period, or ''.
+			 *
+			 * The event page hides the quantity box of a ticket whose Sale Starts is still
+			 * ahead or whose Sale Ends has passed, but nothing stopped a request from posting
+			 * it: an Early Bird could be booked at the early price after it closed.
+			 *
+			 * @param int   $event_id    Event post ID.
+			 * @param mixed $ticket_info Ticket rows, as get_cart_ticket_info() builds them.
+			 * @return string Ticket type name, without markup.
+			 */
+			private static function get_closed_ticket_name( $event_id, $ticket_info ) {
+				if ( ! is_array( $ticket_info ) ) {
+					return '';
+				}
+				foreach ( $ticket_info as $ticket ) {
+					if ( ! is_array( $ticket ) || empty( $ticket['ticket_name'] ) || empty( $ticket['ticket_qty'] ) ) {
+						continue;
+					}
+					$ticket_type = MPWEM_Functions::find_ticket_type( $event_id, $ticket['ticket_name'] );
+					if ( $ticket_type && 'open' !== MPWEM_Functions::get_ticket_sale_state( $event_id, $ticket_type ) ) {
+						return wp_strip_all_tags( html_entity_decode( urldecode( (string) $ticket['ticket_name'] ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+					}
+				}
+				return '';
 			}
 			/**
 			 * Whether ticket rows hold at least one ticket actually chosen.

@@ -157,6 +157,15 @@ if ( ! class_exists( 'MEP_Pro_Native_Checkout' ) ) {
 					if ( '' === $name || ! in_array( $name_decoded, $valid_names, true ) ) {
 						wp_send_json_error( array( 'message' => __( 'Invalid ticket selected.', 'mage-eventpress' ) ) );
 					}
+					// Outside its Sale Starts / Sale Ends, as the event page shows it.
+					$ticket_type = MPWEM_Functions::find_ticket_type( $event_id, $name );
+					if ( $ticket_type && 'open' !== MPWEM_Functions::get_ticket_sale_state( $event_id, $ticket_type ) ) {
+						wp_send_json_error( array( 'message' => sprintf(
+							/* translators: %s: ticket type name. */
+							__( '%s tickets are not on sale at the moment. Please choose your tickets again on the event page.', 'mage-eventpress' ),
+							wp_strip_all_tags( $name_decoded )
+						) ) );
+					}
 					// Authoritative price from the event configuration; the client value is discarded.
 					$price   = (float) MPWEM_Functions::get_ticket_price_by_name( $name, $event_id, $configured_types );
 					$total  += $price * $qty;

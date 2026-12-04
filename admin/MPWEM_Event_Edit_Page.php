@@ -2487,6 +2487,36 @@ if (! class_exists('MPWEM_Event_Edit_Page')) {
 			}
 		}
 
+		/**
+		 * Whether any posted ticket type carries a Sale Starts or Sale Ends date.
+		 *
+		 * Blank and template rows (no name and no price) are skipped, as the publish
+		 * validation does. A time without a date does not count; the validation
+		 * reports it.
+		 *
+		 * @param array $post Request fields, as in $_POST.
+		 * @return bool
+		 */
+		public static function posted_tickets_have_sale_dates(array $post): bool
+		{
+			$names  = isset($post['option_name_t']) && is_array($post['option_name_t']) ? $post['option_name_t'] : [];
+			$prices = isset($post['option_price_t']) && is_array($post['option_price_t']) ? $post['option_price_t'] : [];
+			foreach ($names as $i => $name) {
+				$name  = is_scalar($name) ? trim((string) $name) : '';
+				$price = isset($prices[$i]) && is_scalar($prices[$i]) ? trim((string) $prices[$i]) : '';
+				if ('' === $name && '' === $price) {
+					continue;
+				}
+				foreach (['option_sale_start_date', 'option_sale_end_date'] as $field) {
+					$value = isset($post[$field]) && is_array($post[$field]) && isset($post[$field][$i]) && is_scalar($post[$field][$i]) ? trim((string) $post[$field][$i]) : '';
+					if ('' !== $value) {
+						return true;
+					}
+				}
+			}
+			return false;
+		}
+
 		public function handle_save(): void
 		{
 			$this->unpack_form_payload();
@@ -2503,6 +2533,18 @@ if (! class_exists('MPWEM_Event_Edit_Page')) {
 			}
 			if (! current_user_can('edit_post', $post_id)) {
 				wp_die(esc_html__('Sorry, you are not allowed to edit this event.', 'mage-eventpress'));
+			}
+
+			// This editor has no Early Bird switch: a ticket's own Sale Starts / Sale Ends
+			// put it on a sale period. Derive the event-level switch from the posted dates
+			// before the validation below and MPWEM_Settings::save() read it. Without this,
+			// dates entered here were saved and silently ignored on the event page.
+			if (isset($_POST['option_name_t']) && is_array($_POST['option_name_t'])) {
+				if (self::posted_tickets_have_sale_dates($_POST)) {
+					$_POST['mep_enable_early_bird_status'] = 'on';
+				} else {
+					unset($_POST['mep_enable_early_bird_status']);
+				}
 			}
 
 			$post_title   = isset($_POST['post_title']) ? sanitize_text_field(wp_unslash($_POST['post_title'])) : '';
@@ -2629,8 +2671,10 @@ if (! class_exists('MPWEM_Event_Edit_Page')) {
 						}
 					}
 
-					// Early bird requires a valid sale window (End after Start) per ticket.
-					if ('' === $validation_error && isset($_POST['mep_enable_early_bird_status']) && $_POST['mep_enable_early_bird_status']) {
+					// Sale period, per ticket and optional: a Sale Starts or Sale Ends needs both
+					// its date and its time, and the End must be after the Start. A ticket with
+					// neither is on sale for as long as the event is.
+					if ('' === $validation_error) {
 						$sd = isset($_POST['option_sale_start_date']) && is_array($_POST['option_sale_start_date']) ? (array) wp_unslash($_POST['option_sale_start_date']) : [];
 						$st = isset($_POST['option_sale_start_time']) && is_array($_POST['option_sale_start_time']) ? (array) wp_unslash($_POST['option_sale_start_time']) : [];
 						$ed = isset($_POST['option_sale_end_date']) && is_array($_POST['option_sale_end_date']) ? (array) wp_unslash($_POST['option_sale_end_date']) : [];
@@ -2640,21 +2684,23 @@ if (! class_exists('MPWEM_Event_Edit_Page')) {
 							if ('' === trim((string) $tname)) {
 								continue;
 							}
-							$s_date = isset($sd[$i]) ? trim((string) $sd[$i]) : '';
-							$s_time = isset($st[$i]) ? trim((string) $st[$i]) : '';
-							$e_date = isset($ed[$i]) ? trim((string) $ed[$i]) : '';
-							$e_time = isset($et[$i]) ? trim((string) $et[$i]) : '';
+							$s_date = isset($sd[$i]) && is_scalar($sd[$i]) ? trim((string) $sd[$i]) : '';
+							$s_time = isset($st[$i]) && is_scalar($st[$i]) ? trim((string) $st[$i]) : '';
+							$e_date = isset($ed[$i]) && is_scalar($ed[$i]) ? trim((string) $ed[$i]) : '';
+							$e_time = isset($et[$i]) && is_scalar($et[$i]) ? trim((string) $et[$i]) : '';
 
-							if ('' === $s_date || '' === $s_time || '' === $e_date || '' === $e_time) {
+							if (('' === $s_date) !== ('' === $s_time) || ('' === $e_date) !== ('' === $e_time)) {
 								$validation_error = 'early_bird';
 								break;
 							}
 
-							$start_ts = strtotime($s_date . ' ' . $s_time);
-							$end_ts   = strtotime($e_date . ' ' . $e_time);
-							if (false === $start_ts || false === $end_ts || $end_ts <= $start_ts) {
-								$validation_error = 'early_bird_order';
-								break;
+							if ('' !== $s_date && '' !== $e_date) {
+								$start_ts = strtotime($s_date . ' ' . $s_time);
+								$end_ts   = strtotime($e_date . ' ' . $e_time);
+								if (false === $start_ts || false === $end_ts || $end_ts <= $start_ts) {
+									$validation_error = 'early_bird_order';
+									break;
+								}
 							}
 						}
 					}

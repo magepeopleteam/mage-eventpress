@@ -468,6 +468,8 @@
 
 .list_with_filter_section.mep_event_list div.mpwem-price-area .mpwem_get_status,
 .list_with_filter_section.mep_event_list .mpwem_get_status {
+	/* Padding and border inside the 100% width, or the chip overhangs the card. */
+	box-sizing: border-box;
 	min-width: 0;
 	width: 100%;
 	justify-content: center;

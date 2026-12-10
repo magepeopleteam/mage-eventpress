@@ -2,8 +2,8 @@
 Contributors: magepeopleteam, aamahin, raselsha
 Tags: events, event tickets, event registration, woocommerce, booking
 Requires at least: 5.3
-Stable tag: 5.7.17
-Tested up to: 7.0
+Stable tag: 5.7.18
+Tested up to: 7.2
 WC requires at least: 3.0
 WC tested up to: 10.7
 Requires PHP: 7.4
@@ -286,6 +286,14 @@ Please report security bugs through the [Patchstack Vulnerability Disclosure Pro
 
 
 == Changelog ==
+
+= 5.7.18 =
+* Security: Improved security hardening.
+* Fix: Select earliest same-day time slot instead of last in date dropdown.
+* Fix: Show Sold Out instead of Book on fully booked event cards.
+* Fix: Make ticket sale dates work in the modern editor and enforce them.
+* Fix: Stop theme "Read More" excerpt links showing as markup.
+* Fix: Keep status chips inside the card.
 
 = 5.7.17 =
 * New: Display available tickets badge and fix lite/settings gaps.

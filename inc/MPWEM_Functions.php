@@ -1101,6 +1101,9 @@
 			 * included) as the configured ones. Slots that survived the check before the
 			 * filter survive it again.
 			 *
+			 * The day's slots come back in start-time order, whatever order they were
+			 * entered in the admin or added by an add-on.
+			 *
 			 * @param array  $times    Slots as [ 'start' => [ 'label', 'time' ], 'end' => ... ].
 			 * @param int    $event_id Event post ID.
 			 * @param string $date     Day ('Y-m-d').
@@ -1109,11 +1112,11 @@
 			 */
 			private static function filter_repeated_times( $times, $event_id, $date, $context ) {
 				if ( ! has_filter( 'mpwem_repeated_event_times' ) ) {
-					return $times;
+					return self::sort_times_by_start( $times, $date );
 				}
 				$filtered = apply_filters( 'mpwem_repeated_event_times', $times, (int) $event_id, (string) $date, (string) $context );
 				if ( ! is_array( $filtered ) ) {
-					return $times;
+					return self::sort_times_by_start( $times, $date );
 				}
 				if ( 'bookable' === $context ) {
 					$buffer_time = MPWEM_Global_Function::get_post_info( $event_id, 'mep_buffer_time', 0 ) * 60;
@@ -1125,7 +1128,43 @@
 						}
 					}
 				}
-				return array_values( $filtered );
+				return self::sort_times_by_start( $filtered, $date );
+			}
+			/**
+			 * Order one day's time slots by start time, earliest first.
+			 *
+			 * Slots are saved in the order they were typed in the admin, so a 6 pm slot
+			 * entered before a 2 pm one used to be listed (and pre-selected) first. The
+			 * sort is stable: slots with the same start, or with no readable start, keep
+			 * their saved order, and unreadable ones go last.
+			 *
+			 * @param array  $times Slots as [ 'start' => [ 'label', 'time' ], 'end' => ... ].
+			 * @param string $date  Day ('Y-m-d').
+			 * @return array Re-indexed list.
+			 */
+			private static function sort_times_by_start( $times, $date ) {
+				if ( ! is_array( $times ) ) {
+					return $times;
+				}
+				$times = array_values( $times );
+				if ( count( $times ) < 2 ) {
+					return $times;
+				}
+				$keys = [];
+				foreach ( $times as $index => $time ) {
+					$start          = is_array( $time ) && isset( $time['start']['time'] ) ? trim( (string) $time['start']['time'] ) : '';
+					$ts             = '' !== $start ? strtotime( $date . ' ' . $start ) : false;
+					$keys[ $index ] = false === $ts ? PHP_INT_MAX : $ts;
+				}
+				$order = array_keys( $times );
+				usort( $order, static function ( $a, $b ) use ( $keys ) {
+					return $keys[ $a ] <=> $keys[ $b ] ?: $a <=> $b;
+				} );
+				$sorted = [];
+				foreach ( $order as $index ) {
+					$sorted[] = $times[ $index ];
+				}
+				return $sorted;
 			}
 			public static function get_all_dates( $event_id ) {
 				$all_dates = [];

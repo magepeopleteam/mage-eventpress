@@ -65,9 +65,8 @@
 								</thead>
 								<tbody>
 									<?php
-									ob_start();
-									do_action( 'mep_license_page_addon_list' );
-									$license_rows = trim( ob_get_clean() );
+									// One add-on row at a time, so a broken add-on cannot cut off the page.
+									$license_rows = mep_license_addon_rows_html();
 									echo $license_rows; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped — addon HTML
 									?>
 								</tbody>

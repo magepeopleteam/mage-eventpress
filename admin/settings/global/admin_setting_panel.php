@@ -3375,6 +3375,74 @@ tr.payment_tabs_html { display: none !important; }
 			return wp_kses_post( $default );
 		}
 	}
+	if ( ! function_exists( 'mep_license_addon_rows_html' ) ) {
+		/**
+		 * HTML of the add-on license rows (mep_license_page_addon_list), one callback at a time.
+		 *
+		 * Each add-on prints its own row. A row that throws (for example an add-on that prints a
+		 * constant only another add-on defines) used to stop the whole Event Settings page at
+		 * License & Status, so every later panel was missing. Now only that row is replaced by a
+		 * short notice and the other rows and panels still render.
+		 *
+		 * @return string Row HTML from the add-ons, trimmed.
+		 */
+		function mep_license_addon_rows_html() {
+			global $wp_filter;
+			$hook = 'mep_license_page_addon_list';
+			if ( empty( $wp_filter[ $hook ] ) || ! ( $wp_filter[ $hook ] instanceof WP_Hook ) ) {
+				return '';
+			}
+			$rows = '';
+			// Same order and argument as do_action( $hook ), which passes one empty string.
+			foreach ( $wp_filter[ $hook ]->callbacks as $callbacks ) {
+				foreach ( $callbacks as $callback ) {
+					$level = ob_get_level();
+					ob_start();
+					try {
+						call_user_func_array( $callback['function'], array_slice( array( '' ), 0, (int) $callback['accepted_args'] ) );
+						$rows .= ob_get_clean();
+					} catch ( Throwable $e ) {
+						while ( ob_get_level() > $level ) {
+							ob_end_clean();
+						}
+						$rows .= mep_license_addon_row_error_html( $e );
+					}
+				}
+			}
+			return trim( $rows );
+		}
+	}
+	if ( ! function_exists( 'mep_license_addon_row_error_html' ) ) {
+		/**
+		 * Row shown in place of an add-on license row that threw.
+		 *
+		 * @param Throwable $e The error.
+		 * @return string
+		 */
+		function mep_license_addon_row_error_html( $e ) {
+			$file   = wp_normalize_path( $e->getFile() );
+			$plugin = $file;
+			$base   = wp_normalize_path( WP_PLUGIN_DIR ) . '/';
+			if ( 0 === strpos( $file, $base ) ) {
+				$parts  = explode( '/', substr( $file, strlen( $base ) ) );
+				$plugin = $parts[0];
+			}
+			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+				error_log( sprintf( 'Event Manager: an add-on license row failed: %s in %s:%d', $e->getMessage(), $file, $e->getLine() ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			}
+			return sprintf(
+				'<tr class="mep-license-row-error"><td colspan="6">%s</td></tr>',
+				esc_html(
+					sprintf(
+						/* translators: 1: plugin folder, 2: error message */
+						__( 'The license row of %1$s could not be shown: %2$s. Update that add-on; the other settings are not affected.', 'mage-eventpress' ),
+						$plugin,
+						$e->getMessage()
+					)
+				)
+			);
+		}
+	}
 	add_action( 'wsa_form_bottom_mep_settings_licensing', 'mep_licensing_page', 5 );
 	function mep_licensing_page( $form ) {
 		?>
@@ -3394,7 +3462,7 @@ tr.payment_tabs_html { display: none !important; }
                 </tr>
                 </thead>
                 <tbody>
-				<?php do_action( 'mep_license_page_addon_list' ); ?>
+				<?php echo mep_license_addon_rows_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped — add-on row HTML ?>
                 </tbody>
             </table>
             </div>

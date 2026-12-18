@@ -17,7 +17,7 @@
 					'edit.php?post_type=mep_events',
 					__( 'Welcome', 'mage-eventpress' ),
 					'<span style="color:#10dd10">' . __( 'Welcome', 'mage-eventpress' ) . '</span>',
-					'manage_options',
+					MPWEM_Global_Function::get_shop_manager_capability(),
 					'mep_event_welcome_page',
 					array( $this, 'welcome_page' )
 				);

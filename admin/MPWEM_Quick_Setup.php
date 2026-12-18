@@ -43,9 +43,9 @@
 			public function quick_setup_menu() {
 				$status = MPWEM_Global_Function::check_woocommerce();
 				if ( $status == 1 ) {
-					add_submenu_page( 'edit.php?post_type=mep_events', __( 'Quick Setup', 'mage-eventpress' ), '<span style="color:#10dd10">' . esc_html__( 'Quick Setup', 'mage-eventpress' ) . '</span>', 'manage_options', 'mpwem_quick_setup', array( $this, 'quick_setup' ) );
+					add_submenu_page( 'edit.php?post_type=mep_events', __( 'Quick Setup', 'mage-eventpress' ), '<span style="color:#10dd10">' . esc_html__( 'Quick Setup', 'mage-eventpress' ) . '</span>', MPWEM_Global_Function::get_shop_manager_capability(), 'mpwem_quick_setup', array( $this, 'quick_setup' ) );
 				} else {
-					add_submenu_page( 'edit.php?post_type=mep_events', esc_html__( 'Quick Setup', 'mage-eventpress' ), '<span style="color:#10dd17">' . esc_html__( 'Quick Setup', 'mage-eventpress' ) . '</span>', 'manage_options', 'mpwem_quick_setup', array( $this, 'quick_setup' ) );
+					add_submenu_page( 'edit.php?post_type=mep_events', esc_html__( 'Quick Setup', 'mage-eventpress' ), '<span style="color:#10dd17">' . esc_html__( 'Quick Setup', 'mage-eventpress' ) . '</span>', MPWEM_Global_Function::get_shop_manager_capability(), 'mpwem_quick_setup', array( $this, 'quick_setup' ) );
 				}
 			}
 

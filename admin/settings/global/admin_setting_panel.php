@@ -1302,7 +1302,7 @@ tr.payment_tabs_html { display: none !important; }
 					'edit.php?post_type=mep_events',
 					$menu_label,
 					$menu_label,
-					'manage_options',
+					MPWEM_Global_Function::get_shop_manager_capability(),
 					'mep_event_settings_page',
 					array( $this, 'plugin_page' )
 				);

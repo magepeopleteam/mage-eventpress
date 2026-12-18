@@ -209,7 +209,7 @@
 			'parent_slug'  => 'mpwem_settings_hub',
 			'parent_label' => __( 'Settings', 'mage-eventpress' ),
 			'landing_slug' => 'mep_event_settings_page',
-			'capability'   => 'manage_options',
+			'capability'   => MPWEM_Global_Function::get_shop_manager_capability(),
 			/**
 			 * Slugs nested inside the Settings flyout.
 			 *

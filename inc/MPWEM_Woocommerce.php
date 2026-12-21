@@ -57,6 +57,57 @@
 				// add_action( 'woocommerce_account_dashboard', array( $this, 'account_dashboard' ) );
 				add_filter( 'woocommerce_cart_item_price', array( $this, 'cart_item_price' ), 10, 4 );
 				add_filter( 'woocommerce_order_formatted_line_subtotal', array( $this, 'order_line_subtotal_suffix' ), 10, 2 );
+				add_filter( 'woocommerce_order_item_display_meta_value', array( $this, 'order_item_display_meta_value' ), 10, 3 );
+				add_filter( 'woocommerce_order_item_display_meta_key', array( $this, 'order_item_display_meta_key' ), 10, 3 );
+			}
+			/**
+			 * Show visitor text stored on older event order lines as text, not markup.
+			 *
+			 * Before 5.7.18 the Location and attendee lines were saved as the visitor
+			 * typed them. sanitize_text_field() keeps a "<" followed by a space, and the
+			 * wp_kses_post() WooCommerce runs on display turns "< div ..." into a real
+			 * element (order screen, emails, My Account). New orders are saved escaped;
+			 * this keeps orders placed before that from rendering markup. The filter gets
+			 * the value after kses, so it is rebuilt from the stored one.
+			 *
+			 * @param string             $display_value Value WooCommerce will print.
+			 * @param object|null        $meta          Meta object with the stored value.
+			 * @param WC_Order_Item|null $item          Order line.
+			 * @return string
+			 */
+			public function order_item_display_meta_value( $display_value, $meta = null, $item = null ) {
+				$raw = is_object( $meta ) && isset( $meta->value ) ? $meta->value : null;
+				return self::stored_text_as_text( $display_value, $raw, $item );
+			}
+			/**
+			 * Same as order_item_display_meta_value() for the label: older orders
+			 * kept the ticket name as typed in the line's meta key.
+			 *
+			 * @param string             $display_key Label WooCommerce will print.
+			 * @param object|null        $meta        Meta object with the stored key.
+			 * @param WC_Order_Item|null $item        Order line.
+			 * @return string
+			 */
+			public function order_item_display_meta_key( $display_key, $meta = null, $item = null ) {
+				$raw = is_object( $meta ) && isset( $meta->key ) ? $meta->key : null;
+				return self::stored_text_as_text( $display_key, $raw, $item );
+			}
+			/**
+			 * Rebuild an event line's stored meta text with "<" + whitespace shown as text.
+			 *
+			 * @param string             $display Value WooCommerce built.
+			 * @param mixed              $raw     Stored key or value.
+			 * @param WC_Order_Item|null $item    Order line.
+			 * @return string
+			 */
+			private static function stored_text_as_text( $display, $raw, $item ) {
+				if ( ! is_string( $raw ) || ! preg_match( '/<\s/', $raw ) ) {
+					return $display;
+				}
+				if ( ! $item instanceof WC_Order_Item_Product || ! $item->get_meta( 'event_id', true ) ) {
+					return $display;
+				}
+				return wp_kses_post( preg_replace( '/<(?=\s)/', '&lt;', $raw ) );
 			}
 			/**
 			 * Make event-linked WooCommerce products purchasable.

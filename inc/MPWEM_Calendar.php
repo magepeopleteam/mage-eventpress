@@ -1810,7 +1810,7 @@ if ( ! class_exists( 'MPWEM_Calendar_Settings' ) ) {
 				'edit.php?post_type=mep_events',
 				__( 'Calendar Settings', 'mage-eventpress' ),
 				__( 'Calendar Settings', 'mage-eventpress' ),
-				'manage_options',
+				MPWEM_Global_Function::get_shop_manager_capability(),
 				'mep_calendar_settings',
 				array( $this, 'render_settings_page' )
 			);

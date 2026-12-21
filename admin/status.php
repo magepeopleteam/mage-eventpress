@@ -26,7 +26,7 @@
 // menu link.
 	add_action('admin_menu', 'mep_event_status_admin_menu', 100);
 	function mep_event_status_admin_menu() {
-		add_submenu_page('edit.php?post_type=mep_events', __('Status', 'mage-eventpress'), __('Status', 'mage-eventpress'), 'manage_options', 'mep_event_status_page', 'mep_event_status_page');
+		add_submenu_page('edit.php?post_type=mep_events', __('Status', 'mage-eventpress'), __('Status', 'mage-eventpress'), MPWEM_Global_Function::get_shop_manager_capability(), 'mep_event_status_page', 'mep_event_status_page');
 	}
 	// Hide the menu link only after WordPress has checked access to the page. Removing it on
 	// admin_menu took it out of $submenu before user_can_access_admin_page() ran, so the page

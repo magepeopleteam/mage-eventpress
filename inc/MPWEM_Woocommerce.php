@@ -717,7 +717,9 @@
 						if ( ! $ticket_name || $ticket_qty < 1 ) {
 							continue;
 						}
-						$key = $event_id . '|' . $ticket_name . '|' . $event_date;
+						// Lines spelling one ticket type differently share its seats.
+						$ticket_name = MPWEM_Functions::canonical_ticket_name( $event_id, $ticket_name );
+						$key         = $event_id . '|' . $ticket_name . '|' . $event_date;
 						if ( ! array_key_exists( $key, $requested ) ) {
 							$requested[ $key ] = array(
 								'event_id'    => $event_id,
@@ -1890,15 +1892,6 @@
 				}
 			}
 			/**
-			 * Ticket type names a visitor may book, decoded the same way posted names are.
-			 *
-			 * @param int $post_id Event post ID.
-			 * @return string[] See MPWEM_Functions::get_bookable_ticket_names().
-			 */
-			private static function get_bookable_ticket_names( $post_id ) {
-				return MPWEM_Functions::get_bookable_ticket_names( $post_id );
-			}
-			/**
 			 * The ticket rows the booking form posted, read once for the price AND the attendees.
 			 *
 			 * get_cart_ticket_info() used to cast each quantity with (int) while
@@ -1910,8 +1903,11 @@
 			 * The quantity must be a whole number (MPWEM_Functions::parse_quantity()); a request
 			 * carrying anything else is refused by get_booking_rejection(), and the row is
 			 * dropped here for callers that skip that check. The ticket name is the part before
-			 * any "_", as before, and it is what gets stored, so price, seat count and attendee
-			 * all name the same configured ticket type.
+			 * any "_", as before, matched to a bookable ticket type after URL and HTML
+			 * decoding; the row keeps the configured name, never the posted spelling, so
+			 * price, seat count, cart hold and attendee all name the same ticket type. Storing
+			 * the posted spelling let "Early+Bird" pass as "Early Bird" while the seat count,
+			 * which looks names up exactly, found no ticket type and set no limit.
 			 *
 			 * @param int $post_id Event post ID.
 			 * @return array Posted index => array( 'name' => ticket type, 'qty' => int > 0 ).
@@ -1925,18 +1921,19 @@
 				if ( empty( $names ) ) {
 					return $rows;
 				}
-				$valid_ticket_names = self::get_bookable_ticket_names( $post_id );
 				foreach ( $names as $key => $name ) {
-					$raw_qty      = array_key_exists( $key, $qty ) ? $qty[ $key ] : '';
-					$current_qty  = MPWEM_Functions::parse_quantity( is_scalar( $raw_qty ) ? sanitize_text_field( (string) $raw_qty ) : $raw_qty );
-					$current_qty  = is_null( $current_qty ) ? 0 : $current_qty;
-					$ticket_name  = explode( '_', $name );
-					$_name        = $ticket_name[0];
-					$decoded_name = html_entity_decode( urldecode( $_name ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-					$current_qty  = apply_filters( 'mpwem_group_actual_qty', $current_qty, $post_id, $_name );
-					$current_qty  = apply_filters( 'mpwem_group_qty_actual', $current_qty, $post_id, $_name );
-					$current_qty  = max( 0, (int) $current_qty );
-					if ( $_name && $current_qty > 0 && in_array( $decoded_name, $valid_ticket_names, true ) ) {
+					$raw_qty     = array_key_exists( $key, $qty ) ? $qty[ $key ] : '';
+					$current_qty = MPWEM_Functions::parse_quantity( is_scalar( $raw_qty ) ? sanitize_text_field( (string) $raw_qty ) : $raw_qty );
+					$current_qty = is_null( $current_qty ) ? 0 : $current_qty;
+					$ticket_name = explode( '_', $name );
+					$_name       = MPWEM_Functions::get_bookable_ticket_name( $post_id, $ticket_name[0] );
+					if ( '' === $_name ) {
+						continue;
+					}
+					$current_qty = apply_filters( 'mpwem_group_actual_qty', $current_qty, $post_id, $_name );
+					$current_qty = apply_filters( 'mpwem_group_qty_actual', $current_qty, $post_id, $_name );
+					$current_qty = max( 0, (int) $current_qty );
+					if ( $current_qty > 0 ) {
 						$rows[ $key ] = array(
 							'name' => $_name,
 							'qty'  => $current_qty,

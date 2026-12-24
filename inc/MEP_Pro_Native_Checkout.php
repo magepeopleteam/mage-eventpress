@@ -137,9 +137,6 @@ if ( ! class_exists( 'MEP_Pro_Native_Checkout' ) ) {
 			// WooCommerce cart path, which already looks the price up by name). The client price
 			// is discarded.
 			$configured_types = MPWEM_Global_Function::get_post_info( $event_id, 'mep_event_ticket_type', array() );
-			// Only the ticket types the event page offers: not switched off, not withheld
-			// by mpwem_ticket_permission (same list as the WooCommerce cart).
-			$valid_names      = MPWEM_Functions::get_bookable_ticket_names( $event_id );
 			$total = 0.0;
 			$items = array();
 			foreach ( $tickets as $ticket ) {
@@ -153,10 +150,16 @@ if ( ! class_exists( 'MEP_Pro_Native_Checkout' ) ) {
 					wp_send_json_error( array( 'message' => __( 'Ticket and extra service quantities must be whole numbers. Please choose your tickets again on the event page.', 'mage-eventpress' ) ) );
 				}
 				if ( $qty > 0 ) {
-					$name_decoded = html_entity_decode( urldecode( $name ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-					if ( '' === $name || ! in_array( $name_decoded, $valid_names, true ) ) {
+					// Only the ticket types the event page offers: not switched off, not withheld
+					// by mpwem_ticket_permission (same list as the WooCommerce cart). Keep the
+					// configured name, never the posted spelling: the seat check and the
+					// attendee records look the ticket type up by it, and an encoded spelling
+					// ("Early+Bird") matched no ticket type there and was sold without a limit.
+					$name = MPWEM_Functions::get_bookable_ticket_name( $event_id, $name );
+					if ( '' === $name ) {
 						wp_send_json_error( array( 'message' => __( 'Invalid ticket selected.', 'mage-eventpress' ) ) );
 					}
+					$name_decoded = html_entity_decode( urldecode( $name ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 					// Outside its Sale Starts / Sale Ends, as the event page shows it.
 					$ticket_type = MPWEM_Functions::find_ticket_type( $event_id, $name );
 					if ( $ticket_type && 'open' !== MPWEM_Functions::get_ticket_sale_state( $event_id, $ticket_type ) ) {

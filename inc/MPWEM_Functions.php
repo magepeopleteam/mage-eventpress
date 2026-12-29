@@ -963,6 +963,62 @@
 				}
 				return MPWEM_Global_Function::get_wc_raw_price( $price );
 			}
+			/** An amount rounded to the shop's decimals, without binary float noise. */
+			public static function round_price( $amount ): float {
+				$decimals = function_exists( 'wc_get_price_decimals' ) ? wc_get_price_decimals() : 2;
+				return round( (float) $amount, max( 2, (int) $decimals ) );
+			}
+			/**
+			 * The price one ticket was sold at, read from the order line.
+			 *
+			 * Checkout keeps the sold tickets on the line item as _event_ticket_info, so this
+			 * stays right after the event's price is edited. A ticket moved to another event
+			 * or date is still found by its name.
+			 *
+			 * @param int|WC_Order $order       Order or order id.
+			 * @param int          $event_id    Event of the ticket.
+			 * @param string       $ticket_type Ticket type name.
+			 * @param string       $event_date  Event date of the ticket.
+			 * @return float|null Null when the order does not hold one clear price.
+			 */
+			public static function get_order_ticket_price( $order, $event_id, $ticket_type, $event_date = '' ) {
+				if ( ! function_exists( 'wc_get_order' ) || '' === (string) $ticket_type ) {
+					return null;
+				}
+				$order = $order instanceof WC_Order ? $order : wc_get_order( $order );
+				if ( ! $order instanceof WC_Order ) {
+					return null;
+				}
+				$plain = static function ( $name ) {
+					return trim( html_entity_decode( urldecode( (string) $name ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+				};
+				$time  = $event_date ? strtotime( (string) $event_date ) : false;
+				// Prices by how well the sold ticket matches: name spelling, event, date.
+				$found = array();
+				foreach ( $order->get_items() as $item ) {
+					$rows = $item->get_meta( '_event_ticket_info', true );
+					foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+						if ( ! is_array( $row ) || ! isset( $row['ticket_name'], $row['ticket_price'] ) || ! is_scalar( $row['ticket_name'] ) || ! is_numeric( $row['ticket_price'] ) || (int) ( $row['ticket_qty'] ?? 1 ) < 1 ) {
+							continue;
+						}
+						$exact = (string) $row['ticket_name'] === (string) $ticket_type;
+						if ( ! $exact && $plain( $row['ticket_name'] ) !== $plain( $ticket_type ) ) {
+							continue;
+						}
+						$score = $exact ? 1 : 0;
+						if ( (int) $item->get_meta( 'event_id', true ) === (int) $event_id ) {
+							$row_time = empty( $row['event_date'] ) ? false : strtotime( (string) $row['event_date'] );
+							$score   += false !== $time && $time === $row_time ? 4 : 2;
+						}
+						$found[ $score ][ (string) (float) $row['ticket_price'] ] = (float) $row['ticket_price'];
+					}
+				}
+				if ( ! $found ) {
+					return null;
+				}
+				$best = $found[ max( array_keys( $found ) ) ];
+				return 1 === count( $best ) ? reset( $best ) : null;
+			}
 			/**
 			 * Comparable form of an extra service name.
 			 *

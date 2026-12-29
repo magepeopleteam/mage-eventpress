@@ -821,6 +821,21 @@
 				}
 				return $amount;
 			}
+			/**
+			 * A stored price as a number.
+			 *
+			 * Plain decimal strings are used as they are: normalize_price() is for typed
+			 * amounts and reads "11.115" as 11115 where "." is the thousand separator.
+			 *
+			 * @param mixed $price Stored price, for example "57.50", "57,50" or 57.5.
+			 * @return float
+			 */
+			public static function decimal_price( $price ): float {
+				if ( is_numeric( $price ) ) {
+					return (float) $price;
+				}
+				return is_scalar( $price ) ? (float) self::normalize_price( $price ) : 0.0;
+			}
 			public static function mep_format_price( $amount ): string {
 				$amount = (float) self::normalize_price( $amount );
 				if ( self::has_woocommerce() ) {

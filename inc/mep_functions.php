@@ -1336,7 +1336,7 @@ if ( ! function_exists( 'mep_add_show_sku_post_id_in_event_list_dashboard' ) ) {
 				$all_ticket_tyle = get_post_meta( $event, 'mep_event_ticket_type', true );
 				foreach ( $all_ticket_tyle as $key => $val ) {
 					if ( $val['option_name_t'] === $type ) {
-						return is_array($val) && array_key_exists( 'option_price_t', $val ) ? (int) $val['option_price_t'] : 0;
+						return is_array($val) && array_key_exists( 'option_price_t', $val ) ? MPWEM_Global_Function::decimal_price( $val['option_price_t'] ) : 0;
 					}
 				}
 			} else {
@@ -1476,11 +1476,17 @@ if ( ! function_exists( 'mep_add_show_sku_post_id_in_event_list_dashboard' ) ) {
 				$event_date  = is_array($_user_info) && array_key_exists( 'user_event_date', $_user_info ) ? sanitize_text_field( $_user_info['user_event_date'] ) : "";
 				$event_id    = is_array( $_user_info ) && array_key_exists( 'user_event_id', $_user_info ) && $_user_info['user_event_id'] ? sanitize_text_field( $_user_info['user_event_id'] ) : $event_id;
 			}
-			// $ticket_total_price = (int) ( mep_get_event_ticket_price_by_name( $event_id, $ticket_type ) * (int) $ticket_qty );
-			$price              = mep_get_event_ticket_price_by_name( $event_id, $ticket_type );
-			$price              = (float) preg_replace( '/[^0-9.]/', '', $price );
+			// The price the ticket was sold at, from the order. The event's own price is only a
+			// fallback: it may have changed by the time an order is synchronized again.
+			$price = MPWEM_Functions::get_order_ticket_price( $order, $event_id, $ticket_type, $event_date );
+			if ( is_null( $price ) && is_array( $_user_info ) && isset( $_user_info['ticket_price'] ) && is_numeric( $_user_info['ticket_price'] ) ) {
+				$price = (float) $_user_info['ticket_price'];
+			}
+			if ( is_null( $price ) ) {
+				$price = mep_get_ticket_price_by_event( $event_id, $ticket_type, 0 );
+			}
 			$qty                = (int) $ticket_qty;
-			$ticket_total_price = (int) ( $price * $qty );
+			$ticket_total_price = MPWEM_Functions::round_price( (float) $price * $qty );
 			$uname              = isset( $_uname ) && ! empty( $_uname ) ? $_uname : $billing_full_name;
 			$new_post           = array(
 				'post_title'    => $uname,
@@ -1520,7 +1526,7 @@ if ( ! function_exists( 'mep_add_show_sku_post_id_in_event_list_dashboard' ) ) {
 			update_post_meta( $pid, 'ea_tshirtsize', mep_prevent_serialized_input( $tshirtsize ) );
 			update_post_meta( $pid, 'ea_ticket_type', $ticket_type );
 			update_post_meta( $pid, 'ea_ticket_qty', $ticket_qty );
-			update_post_meta( $pid, 'ea_ticket_price', mep_get_ticket_price_by_event( $event_id, $ticket_type, 0 ) );
+			update_post_meta( $pid, 'ea_ticket_price', $price );
 			update_post_meta( $pid, 'ea_ticket_order_amount', $ticket_total_price );
 			update_post_meta( $pid, 'ea_payment_method', $payment_method );
 			update_post_meta( $pid, 'ea_event_name', get_the_title( $event_id ) );
@@ -3997,7 +4003,7 @@ die();
 			} elseif ( empty( $qty ) ) {
 				return 0.0;
 			}
-			$line_price = (float) $price * (float) $qty;
+			$line_price = MPWEM_Global_Function::decimal_price( $price ) * (float) $qty;
 			if ( $product && is_object( $product ) && method_exists( $product, 'is_taxable' ) ) {
 				if ( $product->is_taxable() && wc_prices_include_tax() ) {
 					$tax_rates      = WC_Tax::get_rates( $product->get_tax_class() );
@@ -4039,7 +4045,7 @@ die();
 			} elseif ( empty( $qty ) ) {
 				return 0.0;
 			}
-			$line_price   = (float) $price * (float) $qty;
+			$line_price   = MPWEM_Global_Function::decimal_price( $price ) * (float) $qty;
 			$return_price = $line_price;
 			if ( $product && is_object( $product ) && method_exists( $product, 'is_taxable' ) ) {
 				if ( $product->is_taxable() ) {

@@ -64,6 +64,9 @@
 					// background; see MEP_Attendee_Repair for the opt-out.
 					require_once MPWEM_PLUGIN_DIR . '/inc/MEP_Attendee_Repair.php';
 					MEP_Attendee_Repair::init();
+					// Puts back the cents that older versions cut off attendee prices, once.
+					require_once MPWEM_PLUGIN_DIR . '/inc/MEP_Ticket_Price_Repair.php';
+					MEP_Ticket_Price_Repair::init();
 					// Optional switch-off of WooCommerce's own order emails for event orders.
 					require_once MPWEM_PLUGIN_DIR . '/inc/MPWEM_WC_Email_Control.php';
 					MPWEM_WC_Email_Control::init();

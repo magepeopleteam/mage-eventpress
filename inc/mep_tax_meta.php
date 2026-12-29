@@ -178,43 +178,43 @@
         <tr class="form-field term-group-wrap">
             <th scope="row"><label for="org_location"><?php _e( 'Location/Venue', 'mage-eventpress' ); ?></label></th>
             <td>
-                <input type="text" name="org_location" id='org_location' class="postform" value='<?php echo get_term_meta( $term->term_id, 'org_location', true ); ?>'>
+                <input type="text" name="org_location" id='org_location' class="postform" value='<?php echo esc_attr( get_term_meta( $term->term_id, 'org_location', true ) ); ?>'>
             </td>
         </tr>
         <tr class="form-field term-group-wrap">
             <th scope="row"><label for="org_street"><?php _e( 'Street:', 'mage-eventpress' ); ?></label></th>
             <td>
-                <input type="text" name="org_street" id='org_street' class="postform" value='<?php echo get_term_meta( $term->term_id, 'org_street', true ); ?>'>
+                <input type="text" name="org_street" id='org_street' class="postform" value='<?php echo esc_attr( get_term_meta( $term->term_id, 'org_street', true ) ); ?>'>
             </td>
         </tr>
         <tr class="form-field term-group-wrap">
             <th scope="row"><label for="org_city"><?php _e( 'City:', 'mage-eventpress' ); ?></label></th>
             <td>
-                <input type="text" name="org_city" id='org_city' class="postform" value='<?php echo get_term_meta( $term->term_id, 'org_city', true ); ?>'>
+                <input type="text" name="org_city" id='org_city' class="postform" value='<?php echo esc_attr( get_term_meta( $term->term_id, 'org_city', true ) ); ?>'>
             </td>
         </tr>
         <tr class="form-field term-group-wrap">
             <th scope="row"><label for="org_state"><?php _e( 'State:', 'mage-eventpress' ); ?></label></th>
             <td>
-                <input type="text" name="org_state" id='org_state' class="postform" value='<?php echo get_term_meta( $term->term_id, 'org_state', true ); ?>'>
+                <input type="text" name="org_state" id='org_state' class="postform" value='<?php echo esc_attr( get_term_meta( $term->term_id, 'org_state', true ) ); ?>'>
             </td>
         </tr>
         <tr class="form-field term-group-wrap">
             <th scope="row"><label for="org_postcode"><?php _e( 'Postcode:', 'mage-eventpress' ); ?></label></th>
             <td>
-                <input type="text" name="org_postcode" id='org_postcode' class="postform" value='<?php echo get_term_meta( $term->term_id, 'org_postcode', true ); ?>'>
+                <input type="text" name="org_postcode" id='org_postcode' class="postform" value='<?php echo esc_attr( get_term_meta( $term->term_id, 'org_postcode', true ) ); ?>'>
             </td>
         </tr>
         <tr class="form-field term-group-wrap">
             <th scope="row"><label for="org_email"><?php _e( 'Email:', 'mage-eventpress' ); ?></label></th>
             <td>
-                <input type="text" name="org_email" id='org_email' class="postform" value='<?php echo get_term_meta( $term->term_id, 'org_email', true ); ?>'>
+                <input type="text" name="org_email" id='org_email' class="postform" value='<?php echo esc_attr( get_term_meta( $term->term_id, 'org_email', true ) ); ?>'>
             </td>
         </tr>
         <tr class="form-field term-group-wrap">
             <th scope="row"><label for="org_country"><?php _e( 'Country:', 'mage-eventpress' ); ?></label></th>
             <td>
-                <input type="text" name="org_country" id='org_country' class="postform" value='<?php echo get_term_meta( $term->term_id, 'org_country', true ); ?>'>
+                <input type="text" name="org_country" id='org_country' class="postform" value='<?php echo esc_attr( get_term_meta( $term->term_id, 'org_country', true ) ); ?>'>
             </td>
         </tr>
         <tr class="form-field term-group-wrap">
@@ -227,8 +227,8 @@
                         <div class='sec'>
                             <input id="pac-input" name='location_name' value=''/>
                         </div>
-                        <input type="text" class="form-control" style="display: none;" name="latitude" value="<?php echo get_term_meta( $term->term_id, 'latitude', true ); ?>">
-                        <input type="text" class="form-control" style="display: none;" name="longitude" value="<?php echo get_term_meta( $term->term_id, 'longitude', true ); ?>">
+                        <input type="text" class="form-control" style="display: none;" name="latitude" value="<?php echo esc_attr( get_term_meta( $term->term_id, 'latitude', true ) ); ?>">
+                        <input type="text" class="form-control" style="display: none;" name="longitude" value="<?php echo esc_attr( get_term_meta( $term->term_id, 'longitude', true ) ); ?>">
                         <!-- <div id="map"></div> -->
 					<?php
 						if ( $user_api ) {
@@ -251,8 +251,8 @@
                             function initMap() {
                                 var map = new google.maps.Map(document.getElementById('map'), {
                                     center: {
-                                        lat: <?php echo esc_attr( $lat ); ?>,
-                                        lng: <?php echo esc_attr( $lon ); ?>
+                                        lat: <?php echo (float) $lat; ?>,
+                                        lng: <?php echo (float) $lon; ?>
                                     },
                                     zoom: 17
                                 });
@@ -269,8 +269,8 @@
                                     anchorPoint: new google.maps.Point(0, -29),
                                     draggable: true,
                                     position: {
-                                        lat: <?php echo esc_attr( $lat ); ?>,
-                                        lng: <?php echo esc_attr( $lon ); ?>
+                                        lat: <?php echo (float) $lat; ?>,
+                                        lng: <?php echo (float) $lon; ?>
                                     }
                                 });
                                 google.maps.event.addListener(marker, 'dragend', function () {

@@ -418,12 +418,12 @@
                             let source = jQuery(this).val();
                             if (source === '1') {
                                 jQuery('.mp_event_address').slideUp(250);
-                                jQuery('[name="mep_location_venue"]').val('<?php echo mep_event_org_location_item( $post_id, 'org_location' ); ?>');
-                                jQuery('[name="mep_street"]').val('<?php echo mep_event_org_location_item( $post_id, 'org_street' ); ?>');
-                                jQuery('[name="mep_city"]').val('<?php echo mep_event_org_location_item( $post_id, 'org_city' ); ?>');
-                                jQuery('[name="mep_state"]').val('<?php echo mep_event_org_location_item( $post_id, 'org_state' ); ?>');
-                                jQuery('[name="mep_postcode"]').val('<?php echo mep_event_org_location_item( $post_id, 'org_postcode' ); ?>');
-                                jQuery('[name="mep_country"]').val('<?php echo mep_event_org_location_item( $post_id, 'org_country' ); ?>');
+                                jQuery('[name="mep_location_venue"]').val(<?php echo wp_json_encode( (string) mep_event_org_location_item( $post_id, 'org_location' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>);
+                                jQuery('[name="mep_street"]').val(<?php echo wp_json_encode( (string) mep_event_org_location_item( $post_id, 'org_street' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>);
+                                jQuery('[name="mep_city"]').val(<?php echo wp_json_encode( (string) mep_event_org_location_item( $post_id, 'org_city' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>);
+                                jQuery('[name="mep_state"]').val(<?php echo wp_json_encode( (string) mep_event_org_location_item( $post_id, 'org_state' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>);
+                                jQuery('[name="mep_postcode"]').val(<?php echo wp_json_encode( (string) mep_event_org_location_item( $post_id, 'org_postcode' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>);
+                                jQuery('[name="mep_country"]').val(<?php echo wp_json_encode( (string) mep_event_org_location_item( $post_id, 'org_country' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>);
                                 let location = jQuery('[name="mep_location_venue"]').val();
                                 // Check if input looks like coordinates (lat,lng format)
                                 let coordinatePattern = /^-?\d+\.?\d*\s*,\s*-?\d+\.?\d*$/;
@@ -438,12 +438,12 @@
                                 jQuery('#show_gmap').html('<iframe id="gmap_canvas" src="https://maps.google.com/maps?q=' + queryParam + '&t=&z=15&ie=UTF8&iwloc=&output=embed" frameborder="0" scrolling="no" marginheight="0" marginwidth="0"></iframe>')
                             } else {
                                 jQuery('.mp_event_address').slideDown();
-                                jQuery('[name="mep_location_venue"]').val('<?php echo esc_attr( MPWEM_Global_Function::get_post_info( $post_id, 'mep_location_venue' ) ); ?>');
-                                jQuery('[name="mep_street"]').val('<?php echo esc_attr( MPWEM_Global_Function::get_post_info( $post_id, 'mep_street' ) ); ?>');
-                                jQuery('[name="mep_city"]').val('<?php echo esc_attr( MPWEM_Global_Function::get_post_info( $post_id, 'mep_city' ) ); ?>');
-                                jQuery('[name="mep_state"]').val('<?php echo esc_attr( MPWEM_Global_Function::get_post_info( $post_id, 'mep_state' ) ); ?>');
-                                jQuery('[name="mep_postcode"]').val('<?php echo esc_attr( MPWEM_Global_Function::get_post_info( $post_id, 'mep_postcode' ) ); ?>');
-                                jQuery('[name="mep_country"]').val('<?php echo esc_attr( MPWEM_Global_Function::get_post_info( $post_id, 'mep_country' ) ); ?>');
+                                jQuery('[name="mep_location_venue"]').val(<?php echo wp_json_encode( (string) MPWEM_Global_Function::get_post_info( $post_id, 'mep_location_venue' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>);
+                                jQuery('[name="mep_street"]').val(<?php echo wp_json_encode( (string) MPWEM_Global_Function::get_post_info( $post_id, 'mep_street' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>);
+                                jQuery('[name="mep_city"]').val(<?php echo wp_json_encode( (string) MPWEM_Global_Function::get_post_info( $post_id, 'mep_city' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>);
+                                jQuery('[name="mep_state"]').val(<?php echo wp_json_encode( (string) MPWEM_Global_Function::get_post_info( $post_id, 'mep_state' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>);
+                                jQuery('[name="mep_postcode"]').val(<?php echo wp_json_encode( (string) MPWEM_Global_Function::get_post_info( $post_id, 'mep_postcode' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>);
+                                jQuery('[name="mep_country"]').val(<?php echo wp_json_encode( (string) MPWEM_Global_Function::get_post_info( $post_id, 'mep_country' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>);
                                 let location = jQuery('[name="mep_location_venue"]').val();
                                 // Check if input looks like coordinates (lat,lng format)
                                 let coordinatePattern = /^-?\d+\.?\d*\s*,\s*-?\d+\.?\d*$/;

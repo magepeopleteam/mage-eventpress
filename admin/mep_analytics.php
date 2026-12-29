@@ -344,6 +344,7 @@ function mep_analytics_collect_from_attendees( $events, $start_ts, $end_ts, $sta
 				continue;
 			}
 			$data['detailed'][] = array(
+				// Plain text for the CSV and the table, which inserts it with .text(); escape it before any HTML output.
 				'event'           => trim( html_entity_decode( $event_title, ENT_QUOTES, 'UTF-8' ) ),
 				'date'            => $norm_date,
 				'tickets_sold'    => $d_data['tickets_sold'],
@@ -496,6 +497,7 @@ function mep_analytics_collect_from_orders( $events, $start_ts, $end_ts, $status
 				continue;
 			}
 			$data['detailed'][] = array(
+				// Plain text for the CSV and the table, which inserts it with .text(); escape it before any HTML output.
 				'event'           => trim( html_entity_decode( $e_data['event'], ENT_QUOTES, 'UTF-8' ) ),
 				'date'            => $norm_date,
 				'tickets_sold'    => $d_data['tickets_sold'],

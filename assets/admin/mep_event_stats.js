@@ -321,16 +321,20 @@
 
         // Add rows to table
         detailedData.forEach(function(item) {
-            tableBody.append(`
-                <tr>
-                    <td>${item.event}</td>
-                    <td>${formatDate(new Date(item.date))}</td>
-                    <td>${item.tickets_sold}</td>
-                    <td>${formatCurrency(item.total_sales)}</td>
-                    <td>${item.available_seats}</td>
-                    <td>${item.occupancy_rate}%</td>
-                </tr>
-            `);
+            // Values are plain text from the server, so they must never be parsed as HTML.
+            const cells = [
+                item.event,
+                formatDate(new Date(item.date)),
+                item.tickets_sold,
+                formatCurrency(item.total_sales),
+                item.available_seats,
+                `${item.occupancy_rate}%`
+            ];
+            const row = $('<tr>');
+            cells.forEach(function(value) {
+                row.append($('<td>').text(String(value)));
+            });
+            tableBody.append(row);
         });
     }
 

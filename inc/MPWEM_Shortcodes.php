@@ -873,7 +873,9 @@
 				}
 				return ob_get_clean();
 			}
-			public function event_city_list() {
+			public function event_city_list( $atts = array() ) {
+				$params = shortcode_atts( array( 'icon' => 'fas fa-map-marker-alt' ), $atts );
+				$icon   = trim( preg_replace( '/[^A-Za-z0-9 _-]/', '', (string) $params['icon'] ) );
 				ob_start();
 				$city_lists = MPWEM_Query::get_all_post_meta_value( 'mep_city' );
 				if ( is_array( $city_lists ) && sizeof( $city_lists ) > 0 ) {
@@ -889,7 +891,7 @@
                                     <a class="mep-city-list__item" href="<?php echo esc_url( $city_url ); ?>">
                                         <span class="mep-city-list__media" aria-hidden="true">
                                             <span class="mep-city-list__initial"><?php echo esc_html( $initial ); ?></span>
-                                            <span class="mep-city-list__pin"><i class="fas fa-map-marker-alt"></i></span>
+                                            <span class="mep-city-list__pin"><i class="<?php echo esc_attr( $icon ); ?>" aria-hidden="true"></i></span>
                                         </span>
                                         <span class="mep-city-list__body">
                                             <span class="mep-city-list__name"><?php echo esc_html( $city_name ); ?></span>

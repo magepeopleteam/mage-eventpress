@@ -105,16 +105,15 @@ class MEPEventCityListWidget extends Widget_Base {
 	protected function render() {
 
 		$settings = $this->get_settings_for_display();
-		$mep_event_city_list_icon_html = '<i class="' . esc_attr($settings['mep_event_city_list_icon']) . '" aria-hidden="true"></i>';
+		$icon     = isset( $settings['mep_event_city_list_icon'] ) ? $settings['mep_event_city_list_icon'] : 'fas fa-map-marker-alt';
+		// The saved value can be anything, so only a plain list of class names is accepted.
+		if ( ! is_string( $icon ) || ! preg_match( '/^[A-Za-z0-9 _-]*$/D', $icon ) ) {
+			$icon = 'fas fa-map-marker-alt';
+		}
 	?>	
 	<div class="mep-elementor-event-city-list-widget">
-		<?php echo do_shortcode('[event-city-list]'); ?>
+		<?php echo do_shortcode( '[event-city-list icon="' . esc_attr( $icon ) . '"]' ); ?>
 	</div>
-	<script type="text/javascript">
-		 jQuery(document).ready(function(){
-		 	jQuery('.mep-elementor-event-city-list-widget .mep-city-list__pin').html('<?php echo wp_kses_post($mep_event_city_list_icon_html); ?>');
-		});
-	</script>
 	<?php
 }
 

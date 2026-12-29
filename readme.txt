@@ -2,7 +2,7 @@
 Contributors: magepeopleteam, aamahin, raselsha
 Tags: events, event tickets, event registration, woocommerce, booking
 Requires at least: 5.3
-Stable tag: 5.7.20
+Stable tag: 5.7.21
 Tested up to: 7.2
 WC requires at least: 3.0
 WC tested up to: 10.7
@@ -286,6 +286,10 @@ Please report security bugs through the [Patchstack Vulnerability Disclosure Pro
 
 
 == Changelog ==
+
+= 5.7.21 =
+* Security: Improved security hardening.
+* Fix: Keep decimals and the paid price on attendees.
 
 = 5.7.20 =
 * Security: Improved security hardening.

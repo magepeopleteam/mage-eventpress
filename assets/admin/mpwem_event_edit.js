@@ -939,6 +939,10 @@
 
         // Mount into Advanced Step
         mountPanel($root, '#mep_event_template', 'mpwem_wizard_template_mount');
+        // By id, not by text: every saved term adds a heading, so from the third term on
+        // panelLooksLikeTermsSection() no longer reached the title it looks for and the
+        // whole section ended up in the hidden legacy area.
+        mountPanel($root, '#mep_event_term_meta', 'mpwem_wizard_terms_mount');
         mountPanel($root, '#mep_event_faq_meta', 'mpwem_wizard_faq_mount');
         mountPanel($root, '#mep_event_timeline_meta', 'mpwem_wizard_timeline_mount');
         mountPanel($root, '#mep_related_event_meta', 'mpwem_wizard_related_mount');

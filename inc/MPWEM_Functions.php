@@ -1079,6 +1079,9 @@
 				$set = array_map( static function ( $s ) {
 					return strpos( (string) $s, 'wc-' ) === 0 ? substr( $s, 3 ) : $s;
 				}, $set );
+				if ( class_exists( 'MPWEM_Deposit' ) && ! empty( MPWEM_Deposit::$on_hold_is_default ) ) {
+					$set = array_values( array_diff( $set, array( 'on-hold' ) ) );
+				}
 				$set[] = 'partially-paid';
 				$set[] = 'completed'; // native "completed" bookings.
 				return array_values( array_unique( array_filter( $set ) ) );

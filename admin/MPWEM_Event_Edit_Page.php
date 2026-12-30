@@ -348,8 +348,8 @@ if (! class_exists('MPWEM_Event_Edit_Page')) {
 			$post_id = wp_insert_post(
 				[
 					'post_type'   => self::POST_TYPE,
-					'post_status' => 'draft',
-					'post_title'  => __('New Event', 'mage-eventpress'),
+					'post_status' => 'auto-draft',
+					'post_title'  => '',
 				],
 				true
 			);
@@ -1904,7 +1904,7 @@ if (! class_exists('MPWEM_Event_Edit_Page')) {
 													<div class="mpwem-card">
 														<div class="mpwem-card__head">
 															<span class="mpwem-section-pill"><?php esc_html_e('Media', 'mage-eventpress'); ?></span>
-															<h2><?php esc_html_e('Featured Image', 'mage-eventpress'); ?></h2>
+															<h2><?php esc_html_e('Featured Image', 'mage-eventpress'); ?> <span class="required">*</span></h2>
 															<p><?php esc_html_e('Main event thumbnail.', 'mage-eventpress'); ?></p>
 														</div>
 														<div class="mpwem-card__body">
@@ -2840,6 +2840,8 @@ if (! class_exists('MPWEM_Event_Edit_Page')) {
 				}
 
 				$post_update['post_status'] = $post_status_action === 'publish' ? 'publish' : 'draft';
+			} elseif (get_post_status($post_id) === 'auto-draft' && ('' !== trim($post_title) || '' !== trim($post_content) || $thumb_id > 0)) {
+				$post_update['post_status'] = 'draft';
 			}
 
 			$updated_post = wp_update_post($post_update, true);

@@ -49,7 +49,9 @@
 				add_action( 'woocommerce_checkout_order_processed', array( $this, 'checkout_order_processed' ), 90 );
 				add_action( 'woocommerce_store_api_checkout_order_processed', array( $this, 'checkout_order_processed' ), 90 );
 				add_action( 'woocommerce_payment_complete', array( $this, 'clear_cart_after_payment' ) );
+				add_action( 'woocommerce_thankyou', array( $this, 'maybe_redirect_after_order' ), 5 );
 				add_action( 'woocommerce_thankyou', array( $this, 'clear_cart_after_payment' ) );
+				add_filter( 'woocommerce_checkout_fields', array( $this, 'maybe_toggle_billing_fields' ), 20 );
 				add_action( 'woocommerce_paypal_payments_woocommerce_order_created_from_cart', array( $this, 'express_order_created_from_cart' ), 10, 2 );
 				add_action( 'woocommerce_order_status_changed', array( $this, 'repair_orphan_event_booking' ), 5, 4 );
 				/**********************************************/
@@ -877,6 +879,11 @@
 				if ( ! $event_id ) {
 					return $passed;
 				}
+				$payment_opts = get_option( 'payment_setting_sec', array() );
+				if ( is_array( $payment_opts ) && isset( $payment_opts['mep_wc_require_login'] ) && 'on' === $payment_opts['mep_wc_require_login'] && ! is_user_logged_in() ) {
+					wc_add_notice( __( 'Please log in to purchase event tickets.', 'mage-eventpress' ), 'error' );
+					return false;
+				}
 				$rejection = self::get_booking_rejection( $event_id, self::get_cart_ticket_info( $event_id ) );
 				if ( '' === $rejection ) {
 					return $passed;
@@ -1151,11 +1158,98 @@
 				return false;
 			}
 			public function add_to_cart_redirect( $wc_get_cart_url ) {
+				$payment_opts = get_option( 'payment_setting_sec', array() );
+				if ( is_array( $payment_opts ) && isset( $payment_opts['mep_wc_add_to_cart_redirect'] ) ) {
+					return 'cart' === $payment_opts['mep_wc_add_to_cart_redirect'] ? wc_get_cart_url() : wc_get_checkout_url();
+				}
 				$redirect_status = mep_get_option( 'mep_event_direct_checkout', 'general_setting_sec', 'yes' );
 				if ( $redirect_status == 'yes' ) {
 					$wc_get_cart_url = wc_get_checkout_url();
 				}
 				return $wc_get_cart_url;
+			}
+			/**
+			 * Redirect to the plugin confirmation page after a WooCommerce event order
+			 * when "After Order Confirmation" is set to Plugin Thank You Page and a
+			 * confirmation page is configured.
+			 *
+			 * @param int $order_id WooCommerce order ID.
+			 */
+			public function maybe_redirect_after_order( $order_id ) {
+				if ( wp_doing_ajax() || headers_sent() || ! $order_id ) {
+					return;
+				}
+				$payment_opts = get_option( 'payment_setting_sec', array() );
+				if ( ! is_array( $payment_opts ) ) {
+					return;
+				}
+				$redirect_mode = isset( $payment_opts['mep_wc_after_order_redirect'] ) ? $payment_opts['mep_wc_after_order_redirect'] : 'plugin_thankyou';
+				if ( 'plugin_thankyou' !== $redirect_mode ) {
+					return;
+				}
+				$confirm_page_id = ! empty( $payment_opts['mep_confirmation_page_id'] ) ? absint( $payment_opts['mep_confirmation_page_id'] ) : 0;
+				if ( ! $confirm_page_id || 'publish' !== get_post_status( $confirm_page_id ) || is_page( $confirm_page_id ) ) {
+					return;
+				}
+				$order = wc_get_order( $order_id );
+				if ( ! $order instanceof WC_Order ) {
+					return;
+				}
+				// Require a valid order key before redirecting with order details.
+				$posted_key = isset( $_GET['key'] ) ? sanitize_text_field( wp_unslash( $_GET['key'] ) ) : '';
+				if ( ! $posted_key || ! hash_equals( $order->get_order_key(), $posted_key ) ) {
+					return;
+				}
+				$has_event = false;
+				foreach ( $order->get_items() as $item ) {
+					if ( $item->get_meta( 'event_id', true ) ) {
+						$has_event = true;
+						break;
+					}
+				}
+				if ( ! $has_event ) {
+					return;
+				}
+				$url = add_query_arg(
+					array(
+						'order_id' => $order->get_id(),
+						'key'      => $order->get_order_key(),
+					),
+					get_permalink( $confirm_page_id )
+				);
+				wp_safe_redirect( $url );
+				exit;
+			}
+			/**
+			 * Hide optional billing address fields on event-only WooCommerce checkouts
+			 * when "Show Billing Fields" is explicitly turned off. Email is kept so
+			 * tickets and confirmations can still be delivered.
+			 *
+			 * @param array $fields WooCommerce checkout fields.
+			 * @return array
+			 */
+			public function maybe_toggle_billing_fields( $fields ) {
+				$payment_opts = get_option( 'payment_setting_sec', array() );
+				if ( ! is_array( $payment_opts ) || ! isset( $payment_opts['mep_wc_show_billing_info'] ) || 'off' !== $payment_opts['mep_wc_show_billing_info'] ) {
+					return $fields;
+				}
+				if ( ! function_exists( 'WC' ) || ! WC()->cart || WC()->cart->is_empty() ) {
+					return $fields;
+				}
+				foreach ( WC()->cart->get_cart() as $cart_item ) {
+					if ( empty( $cart_item['event_id'] ) ) {
+						return $fields;
+					}
+				}
+				if ( isset( $fields['billing'] ) && is_array( $fields['billing'] ) ) {
+					foreach ( array_keys( $fields['billing'] ) as $key ) {
+						if ( 'billing_email' === $key ) {
+							continue;
+						}
+						unset( $fields['billing'][ $key ] );
+					}
+				}
+				return $fields;
 			}
 			public function checkout_create_order_line_item( $item, $cart_item_key, $values, $order ) {
 				self::add_event_line_item_meta( $item, $values );
@@ -1541,6 +1635,16 @@
 						$org                   = get_the_terms( $event_id, 'mep_org' );
 						$term_id               = isset( $org[0]->term_id ) ? $org[0]->term_id : '';
 						$org_email             = get_term_meta( $term_id, 'org_email', true ) ? get_term_meta( $term_id, 'org_email', true ) : '';
+						$payment_opts    = get_option( 'payment_setting_sec', array() );
+						$confirm_setting = ( is_array( $payment_opts ) && isset( $payment_opts['mep_wc_confirm_ticket_status'] ) && is_array( $payment_opts['mep_wc_confirm_ticket_status'] ) && ! empty( $payment_opts['mep_wc_confirm_ticket_status'] ) )
+							? array_values( array_filter( array_map( 'sanitize_key', $payment_opts['mep_wc_confirm_ticket_status'] ) ) )
+							: array();
+						if ( ! empty( $confirm_setting ) && in_array( $order_status, $confirm_setting, true ) && ! in_array( $order_status, array( 'cancelled', 'refunded', 'failed' ), true ) ) {
+							change_attandee_order_status( $order_id, 'publish', 'trash', $order_status );
+							change_attandee_order_status( $order_id, 'publish', 'publish', $order_status );
+							change_extra_service_status( $order_id, 'publish', 'trash', $order_status );
+							change_extra_service_status( $order_id, 'publish', 'publish', $order_status );
+						}
 						if ( $order->has_status( 'processing' ) ) {
 							change_attandee_order_status( $order_id, 'publish', 'trash', 'processing' );
 							change_attandee_order_status( $order_id, 'publish', 'publish', 'processing' );

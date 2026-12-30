@@ -19,7 +19,7 @@
 			$is_default_theme = ( $event_template === 'default-theme.php' );
 			?>
             <div class="mpwem_calender_area<?php echo $is_default_theme ? ' mpwem_calender_area--default' : ''; ?>">
-                <button type="button" class="_button_theme_margin_auto_min_150" data-collapse-target="#mpwem_calender_area" data-open-text="<?php esc_attr_e( 'Hide Calender', 'mage-eventpress' ); ?>" data-close-text="<?php esc_attr_e( 'Add Calendar', 'mage-eventpress' ); ?>">
+                <button type="button" class="_button_theme_margin_auto_min_150" data-collapse-target="#mpwem_calender_area" data-open-text="<?php esc_attr_e( 'Hide Calendar', 'mage-eventpress' ); ?>" data-close-text="<?php esc_attr_e( 'Add Calendar', 'mage-eventpress' ); ?>">
 					<?php if ( $is_default_theme ) { ?>
                         <i class="<?php echo esc_attr( $event_date_icon ); ?>" aria-hidden="true"></i>
 					<?php } ?>

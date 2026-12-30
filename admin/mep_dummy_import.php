@@ -24,9 +24,10 @@
 				}
 				$count_posts = wp_count_posts('mep_events');
 				$count_existing_event = isset($count_posts->publish) ? $count_posts->publish : 0;
+				$import_started = get_option('mep_dummy_post_data_inserted') === 'yes';
 				$plugin_active = self::check_plugin('mage-eventpress', 'woocommerce-event-press.php');
 				
-				if (empty($count_existing_event) && $plugin_active == 1) {
+				if ((empty($count_existing_event) || $import_started) && $plugin_active == 1) {
 					return true;
 				}
 				return false;
@@ -1744,12 +1745,12 @@
 												',
 									// related events settings
 									'mep_related_event_status'=>'on',
-									'related_section_label'=>'Releted Events',
+									'related_section_label'=>'Related Events',
 									'event_list'=>array(),
 
 									// related events settings
 									'mep_related_event_status'=>'on',
-									'related_section_label'=>'Releted Events',
+									'related_section_label'=>'Related Events',
 									'event_list'=>array(),
 
 									// default theme
@@ -1937,7 +1938,7 @@
 											',
 									// related events settings
 									'mep_related_event_status'=>'on',
-									'related_section_label'=>'Releted Events',
+									'related_section_label'=>'Related Events',
 									'event_list'=>array(),
 
 									// default theme
@@ -2121,7 +2122,7 @@
 											',
 									// related events settings
 									'mep_related_event_status'=>'on',
-									'related_section_label'=>'Releted Events',
+									'related_section_label'=>'Related Events',
 									'event_list'=>array(),
 
 									// default theme
@@ -2305,7 +2306,7 @@
 											',
 									// related events settings
 									'mep_related_event_status'=>'on',
-									'related_section_label'=>'Releted Events',
+									'related_section_label'=>'Related Events',
 									'event_list'=>array(),
 
 									// default theme
@@ -2500,7 +2501,7 @@
 											',
 									// related events settings
 									'mep_related_event_status'=>'on',
-									'related_section_label'=>'Releted Events',
+									'related_section_label'=>'Related Events',
 									'event_list'=>array(),
 
 									// default theme
@@ -2691,7 +2692,7 @@
 											',
 									// related events settings
 									'mep_related_event_status'=>'on',
-									'related_section_label'=>'Releted Events',
+									'related_section_label'=>'Related Events',
 									'event_list'=>array(),
 
 									// default theme
@@ -2900,7 +2901,7 @@
 											',
 									// related events settings
 									'mep_related_event_status'=>'on',
-									'related_section_label'=>'Releted Events',
+									'related_section_label'=>'Related Events',
 									'event_list'=>array(),
 
 									// default theme
@@ -3124,7 +3125,7 @@
 
 									// related events settings
 									'mep_related_event_status'=>'on',
-									'related_section_label'=>'Releted Events',
+									'related_section_label'=>'Related Events',
 									'event_list'=>array(),
 									
 									// default theme
@@ -3300,7 +3301,7 @@
 												<p>Best regards,<br>[Your Event Team]</p>
 											',
 									'mep_related_event_status' => 'on',
-									'related_section_label' => 'Releted Events',
+									'related_section_label' => 'Related Events',
 									'event_list' => array(),
 									'mep_event_template' => 'default-theme.php',
 									'mep_faq_description' => 'Explore essential details and clear up any doubts about the event.',
@@ -3456,7 +3457,7 @@
 												<p>Best regards,<br>[Your Event Team]</p>
 											',
 									'mep_related_event_status' => 'on',
-									'related_section_label' => 'Releted Events',
+									'related_section_label' => 'Related Events',
 									'event_list' => array(),
 									'mep_event_template' => 'default-theme.php',
 									'mep_faq_description' => 'Explore essential details and clear up any doubts about the event.',
@@ -3630,7 +3631,7 @@
 												<p>Best regards,<br>[Your Event Team]</p>
 											',
 									'mep_related_event_status' => 'on',
-									'related_section_label' => 'Releted Events',
+									'related_section_label' => 'Related Events',
 									'event_list' => array(),
 									'mep_event_template' => 'default-theme.php',
 									'mep_faq_description' => 'Explore essential details and clear up any doubts about the event.',

@@ -89,10 +89,10 @@
 		}
 	}
 
-	$statuses = mep_get_option( 'seat_reserved_order_status', 'general_setting_sec', array( 'processing', 'completed' ) );
+	$statuses = mep_get_option( 'seat_reserved_order_status', 'general_setting_sec', array( 'on-hold', 'processing', 'completed' ) );
 	$statuses = array_values( array_filter( (array) $statuses ) );
 	if ( sizeof( $statuses ) === 0 ) {
-		$statuses = array( 'processing', 'completed' );
+		$statuses = array( 'on-hold', 'processing', 'completed' );
 	}
 
 	$expected      = array(); // event|type|date => tickets paid for

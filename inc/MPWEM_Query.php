@@ -534,7 +534,7 @@
 						'compare' => 'LIKE'
 					);
 				}
-				$booked_status   = MPWEM_Global_Function::get_settings( 'general_setting_sec', 'seat_reserved_order_status', [ 'processing', 'completed' ] );
+				$booked_status   = MPWEM_Global_Function::get_settings( 'general_setting_sec', 'seat_reserved_order_status', [ 'on-hold', 'processing', 'completed' ] );
 				$booked_status[] = 'partially-paid';
 				$booked_status   = array_values( $booked_status );
 				$meta_query[]    = array(

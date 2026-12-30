@@ -98,20 +98,22 @@ class MEP_Orders_Query {
 		// cap — but on a first page that is not even full there is nothing more
 		// to count, and the second round trip is skipped entirely.
 		if ( 1 === $page && count( $refs ) < $per_page ) {
-			$total   = count( $refs );
-			$revenue = 0.0;
-			foreach ( $refs as $ref ) {
-				$revenue += (float) ( isset( $ref['total'] ) ? $ref['total'] : 0 );
-			}
+			$total = count( $refs );
 			if ( ! $total ) {
 				return array( 'rows' => array(), 'total' => 0, 'revenue' => 0.0 );
 			}
 			$totals_union = self::build_union( $filters );
-			$revenue      = (float) $wpdb->get_var( "SELECT COALESCE(SUM(total),0) FROM ({$totals_union}) mep_agg" );
+			$revenue_expr = $filters['status']
+				? 'COALESCE(SUM(total),0)'
+				: 'COALESCE(SUM(CASE WHEN is_paid = 1 THEN total ELSE 0 END),0)';
+			$revenue      = (float) $wpdb->get_var( "SELECT {$revenue_expr} FROM ({$totals_union}) mep_agg" );
 		} else {
 			$totals_union = self::build_union( $filters );
+			$revenue_expr = $filters['status']
+				? 'COALESCE(SUM(total),0)'
+				: 'COALESCE(SUM(CASE WHEN is_paid = 1 THEN total ELSE 0 END),0)';
 			$totals       = $wpdb->get_row(
-				"SELECT COUNT(*) AS c, COALESCE(SUM(total),0) AS revenue FROM ({$totals_union}) mep_agg",
+				"SELECT COUNT(*) AS c, {$revenue_expr} AS revenue FROM ({$totals_union}) mep_agg",
 				ARRAY_A
 			);
 			$total   = $totals ? (int) $totals['c'] : 0;
@@ -365,7 +367,8 @@ class MEP_Orders_Query {
 			$where_args[] = $like;
 		}
 
-		$sql = "SELECT p.ID AS id, '" . self::SRC_NATIVE . "' AS src, COALESCE(mep_t.meta_value + 0, 0) AS total
+		$sql = "SELECT p.ID AS id, '" . self::SRC_NATIVE . "' AS src, COALESCE(mep_t.meta_value + 0, 0) AS total,
+			CASE WHEN p.post_status IN ('publish','completed','processing','partially-paid') THEN 1 ELSE 0 END AS is_paid
 			FROM {$wpdb->posts} p
 			" . implode( "\n", $joins ) . "
 			WHERE " . implode( ' AND ', $where ) . self::branch_tail( $cap );
@@ -452,7 +455,8 @@ class MEP_Orders_Query {
 			$where_args[] = $like;
 		}
 
-		$sql = "SELECT p.ID AS id, '" . self::SRC_WC . "' AS src, COALESCE(mep_ot.meta_value + 0, 0) AS total
+		$sql = "SELECT p.ID AS id, '" . self::SRC_WC . "' AS src, COALESCE(mep_ot.meta_value + 0, 0) AS total,
+			CASE WHEN p.post_status IN ('wc-processing','wc-completed','wc-partially-paid') THEN 1 ELSE 0 END AS is_paid
 			FROM {$wpdb->posts} p
 			" . implode( "\n", $joins ) . "
 			WHERE " . implode( ' AND ', $where ) . self::branch_tail( $cap );
@@ -534,7 +538,8 @@ class MEP_Orders_Query {
 			$where_args[] = $like;
 		}
 
-		$sql = "SELECT o.id AS id, '" . self::SRC_WC . "' AS src, COALESCE(o.total_amount + 0, 0) AS total
+		$sql = "SELECT o.id AS id, '" . self::SRC_WC . "' AS src, COALESCE(o.total_amount + 0, 0) AS total,
+			CASE WHEN o.status IN ('wc-processing','wc-completed','wc-partially-paid') THEN 1 ELSE 0 END AS is_paid
 			FROM {$orders} o
 			" . implode( "\n", $joins ) . "
 			WHERE " . implode( ' AND ', $where ) . self::branch_tail( $cap );

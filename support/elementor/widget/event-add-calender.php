@@ -15,7 +15,7 @@
 			return 'mep-event-calender-widget';
 		}
 		public function get_title() {
-			return __( 'Event Add Calender', 'mage-eventpress' );
+			return __( 'Event Add Calendar', 'mage-eventpress' );
 		}
 		public function get_icon() {
 			return 'eicon-calendar';
@@ -27,7 +27,7 @@
 			$this->start_controls_section(
 				'mep_event_city_list_settings',
 				[
-					'label' => __( 'Event Add Calender Settings', 'mage-eventpress' ),
+					'label' => __( 'Event Add Calendar Settings', 'mage-eventpress' ),
 					'tab'   => Controls_Manager::TAB_CONTENT,
 				]
 			);

@@ -32,7 +32,9 @@
                 <div class="mpwem_style mp_tab_item mpwem_ticket_pricing_settings" data-tab-item="#mpwem_ticket_pricing_settings">
 					<?php
 					$payment_opts = get_option('payment_setting_sec', []);
-					$woo_enabled = isset($payment_opts['mep_enable_wc_payment']) && $payment_opts['mep_enable_wc_payment'] === 'on';
+					$wc_active = MPWEM_Global_Function::has_woocommerce();
+					$wc_payment_option_set = isset($payment_opts['mep_enable_wc_payment']);
+					$woo_enabled = $wc_payment_option_set ? ($payment_opts['mep_enable_wc_payment'] === 'on') : $wc_active;
 					$paypal_enabled = isset($payment_opts['mep_paypal_enable']) && $payment_opts['mep_paypal_enable'] === 'on';
 					$stripe_enabled = isset($payment_opts['mep_stripe_enable']) && $payment_opts['mep_stripe_enable'] === 'on';
 					$offline_enabled = isset($payment_opts['mep_offline_enable']) && $payment_opts['mep_offline_enable'] === 'on';
@@ -44,7 +46,6 @@
 					$wc_require_login = isset($payment_opts['mep_wc_require_login']) && $payment_opts['mep_wc_require_login'] === 'on';
 					$wc_show_billing_info = isset($payment_opts['mep_wc_show_billing_info']) && $payment_opts['mep_wc_show_billing_info'] === 'on';
 					$wc_confirm_ticket_status = isset($payment_opts['mep_wc_confirm_ticket_status']) && is_array($payment_opts['mep_wc_confirm_ticket_status']) ? $payment_opts['mep_wc_confirm_ticket_status'] : array('processing' => 'processing', 'completed' => 'completed');
-					$wc_active = MPWEM_Global_Function::has_woocommerce();
 					?>
 					<div class="mpwem-ticket-warnings <?php echo esc_attr( $active_reg_status ); ?>" data-collapse="#mep_reg_status" style="margin-bottom: 20px;">
 						<?php
@@ -143,8 +144,9 @@
 				// before. When they have not, JS auto-enables it if WooCommerce already
 				// has an enabled gateway (detected from the rendered gateway list, so no
 				// extra server-side WooCommerce call is made here).
+				$wc_active                = MPWEM_Global_Function::has_woocommerce();
 				$wc_payment_option_set    = isset( $payment_opts['mep_enable_wc_payment'] );
-				$woo_enabled              = $wc_payment_option_set && $payment_opts['mep_enable_wc_payment'] === 'on';
+				$woo_enabled              = $wc_payment_option_set ? ( $payment_opts['mep_enable_wc_payment'] === 'on' ) : $wc_active;
 				$paypal_enabled           = isset( $payment_opts['mep_paypal_enable'] ) && $payment_opts['mep_paypal_enable'] === 'on';
 				$stripe_enabled           = isset( $payment_opts['mep_stripe_enable'] ) && $payment_opts['mep_stripe_enable'] === 'on';
 				$wc_add_to_cart_redirect  = isset( $payment_opts['mep_wc_add_to_cart_redirect'] ) ? $payment_opts['mep_wc_add_to_cart_redirect'] : 'checkout';
@@ -152,7 +154,6 @@
 				$wc_require_login         = isset( $payment_opts['mep_wc_require_login'] ) && $payment_opts['mep_wc_require_login'] === 'on';
 				$wc_show_billing_info     = isset( $payment_opts['mep_wc_show_billing_info'] ) && $payment_opts['mep_wc_show_billing_info'] === 'on';
 				$wc_confirm_ticket_status = isset( $payment_opts['mep_wc_confirm_ticket_status'] ) && is_array( $payment_opts['mep_wc_confirm_ticket_status'] ) ? $payment_opts['mep_wc_confirm_ticket_status'] : array( 'processing' => 'processing', 'completed' => 'completed' );
-				$wc_active                = MPWEM_Global_Function::has_woocommerce();
 
 				$this->payment_modal_styles();
 				?>

@@ -10139,19 +10139,48 @@ div.mpwem_style [data-bg-image] {
 @media (max-width: 640px) {
 	.mep_smart_theme .smart_theme_hero {
 		--smart-hero-h: clamp(200px, 52vw, 280px);
+		min-height: var(--smart-hero-h);
+		max-height: none;
 		border-radius: 14px;
 		margin-bottom: 18px;
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+	}
+
+	.mep_smart_theme .smart_theme_hero .mpwem_slider_area {
+		position: absolute;
+		inset: 0;
+		height: 100%;
+		min-height: var(--smart-hero-h);
+		max-height: none;
+	}
+
+	.mep_smart_theme .smart_theme_hero .post_thumb,
+	.mep_smart_theme .smart_theme_hero .post_thumb.is-style-2,
+	.mep_smart_theme .smart_theme_hero .mpwem_slider_style2_feature,
+	.mep_smart_theme .smart_theme_hero .mpwem_slider_area > .superSlider,
+	.mep_smart_theme .smart_theme_hero .mpwem_slider_area > .superSlider > .dFlex,
+	.mep_smart_theme .smart_theme_hero .sliderAllItem,
+	.mep_smart_theme .smart_theme_hero .sliderItem,
+	.mep_smart_theme .smart_theme_hero .sliderShowcase {
+		height: 100% !important;
+		min-height: var(--smart-hero-h) !important;
+		max-height: none !important;
 	}
 
 	.mep_smart_theme .smart_theme_header {
-		padding: 48px 14px 14px;
+		position: relative;
+		padding: 64px 14px 14px;
 	}
 
 	.mep_smart_theme .smart_theme_header .mpwem_tile,
 	.mep_smart_theme .smart_theme_header h1.mpwem_tile,
 	.mep_smart_theme h1.mpwem_tile {
-		font-size: 24px !important;
+		font-size: 22px !important;
+		line-height: 1.25 !important;
 		margin-bottom: 10px !important;
+		overflow-wrap: break-word;
 	}
 
 	.mep_smart_theme .smart_theme_metainfo {

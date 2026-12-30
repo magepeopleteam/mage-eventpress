@@ -492,7 +492,7 @@
 }
 
 /* Style the open panel only. Do not force display — collapse JS toggles
-   visibility for "Hide Date Lists" / "Hide Calender" via .mActive + slideUp. */
+   visibility for "Hide Date Lists" / "Hide Calendar" via .mActive + slideUp. */
 .list_with_filter_section.mep_event_list .calendar-list-area.mActive,
 .list_with_filter_section.mep_event_list .date_list_area.mActive {
 	position: absolute !important;

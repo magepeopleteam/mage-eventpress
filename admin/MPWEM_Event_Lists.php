@@ -36,6 +36,37 @@
 					'trash'   => isset( $counts->trash ) ? $counts->trash : 0,
 				);
 				$total_event = $post_counts['publish'] + $post_counts['draft'] + $post_counts['private'] + $post_counts['trash'];
+				// Compute real month-over-month event creation trend from DB.
+				global $wpdb;
+				$curr_month_start = wp_date( 'Y-m-01 00:00:00' );
+				$prev_month_start = wp_date( 'Y-m-01 00:00:00', strtotime( 'first day of last month' ) );
+				$events_this_month = (int) $wpdb->get_var(
+					$wpdb->prepare(
+						"SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = %s AND post_status IN ('publish','draft','private') AND post_date >= %s",
+						'mep_events',
+						$curr_month_start
+					)
+				);
+				$events_last_month = (int) $wpdb->get_var(
+					$wpdb->prepare(
+						"SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = %s AND post_status IN ('publish','draft','private') AND post_date >= %s AND post_date < %s",
+						'mep_events',
+						$prev_month_start,
+						$curr_month_start
+					)
+				);
+				$events_trend = get_change_in_percent( $events_this_month, $events_last_month );
+				$events_trend_class = ( '-' === $events_trend['inc_dec_sign'] ) ? 'down' : ( $events_trend['percent_change'] > 0 ? 'up' : 'neutral' );
+				$events_trend_arrow = ( '-' === $events_trend['inc_dec_sign'] ) ? '↘ ' : ( $events_trend['percent_change'] > 0 ? '↗ ' : '— ' );
+				$events_trend_text  = ( 0 === $events_this_month && 0 === $events_last_month )
+					? __( 'No new events this month', 'mage-eventpress' )
+					: sprintf(
+						/* translators: 1: arrow prefix, 2: +/- sign, 3: percent change */
+						__( '%1$s%2$s%3$s%% vs last month', 'mage-eventpress' ),
+						$events_trend_arrow,
+						$events_trend['inc_dec_sign'],
+						$events_trend['percent_change']
+					);
 				// Active/Expired counts via cheap meta-compare queries instead of loading every event.
 				$event_status_count = mpwem_active_expire_count();
 				$post_type          = 'mep_events';
@@ -54,7 +85,7 @@
                                         <p class="header-subtitle"><?php esc_html_e( 'Monitor, manage, and scale your event operations.', 'mage-eventpress' ); ?></p>
                                     </div>
                                     <div class="header-actions">
-                                        <?php if ( get_option('mep_dummy_already_inserted') !== 'yes' && empty($post_counts['publish']) && \Admin\mep_dummy_import::check_plugin('mage-eventpress', 'woocommerce-event-press.php') == 1 ) : ?>
+                                        <?php if ( get_option('mep_dummy_already_inserted') !== 'yes' && ( empty($post_counts['publish']) || get_option('mep_dummy_post_data_inserted') === 'yes' ) && \Admin\mep_dummy_import::check_plugin('mage-eventpress', 'woocommerce-event-press.php') == 1 ) : ?>
                                             <button type="button" class="add-event-btn add-event-btn--secondary" id="mep-trigger-dummy-import-btn">
                                                 <span>↓</span>
                                                 <?php esc_html_e( 'Import Dummy Data', 'mage-eventpress' ) ?>
@@ -78,7 +109,7 @@
                                         </div>
                                         <div class="analytics-card-value">
                                             <h3><?php echo esc_html( $total_event ); ?></h3>
-                                            <div class="trend up">↗ +12% this month</div>
+                                            <div class="trend <?php echo esc_attr( $events_trend_class ); ?>"><?php echo esc_html( $events_trend_text ); ?></div>
                                         </div>
                                     </div>
                                     <div class="analytics-card">
@@ -90,7 +121,7 @@
                                         </div>
                                         <div class="analytics-card-value">
                                             <h3><?php echo esc_html( $event_status_count['active_count'] ); ?></h3>
-                                            <div class="trend neutral">— <?php esc_html_e( 'Same as last week', 'mage-eventpress' ); ?></div>
+                                            <div class="trend neutral">— <?php echo esc_html( sprintf( _n( '%d expired event', '%d expired events', (int) $event_status_count['expire_count'], 'mage-eventpress' ), (int) $event_status_count['expire_count'] ) ); ?></div>
                                         </div>
                                     </div>
                                     <div class="analytics-card">
@@ -511,7 +542,7 @@
 				wp_send_json_success( array(
 					'total_registration' => $total_registration,
 					'revenue'            => $currency_symbol . ' ' . $current_month_revenue,
-					'registration_trend' => '↗ ' . $reg_percent_change['inc_dec_sign'] . '%' . $reg_percent_change['percent_change'] . ' vs last month',
+					'registration_trend' => sprintf( '↗ %1$s%2$s%% vs last month', $reg_percent_change['inc_dec_sign'], $reg_percent_change['percent_change'] ),
 					'revenue_trend'      => sprintf( '↗ %1$s%2$s%% vs last month', $revenue_percent_change['inc_dec_sign'], $revenue_percent_change['percent_change'] ),
 				) );
 			}

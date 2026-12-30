@@ -8859,13 +8859,17 @@
         data.set('action', 'mpwem_event_edit_save');
         data.set('mpwem_form_json', packFormEntries(form));
 
+        const actionUrl = form.getAttribute('action') || window.location.href;
         stepAutoSaveRunning = true;
-        window.fetch(form.action, {
+        window.fetch(actionUrl, {
             method: 'POST',
             body: data,
             credentials: 'same-origin',
             redirect: 'manual'
-        }).then(function() {
+        }).then(function(response) {
+            if (!response || (!response.ok && response.type !== 'opaqueredirect')) {
+                throw new Error('Auto-save failed');
+            }
             showToast('Progress saved', 'success');
         }).catch(function() {
             showToast('Could not save your progress. Check your connection.', 'error');

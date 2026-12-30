@@ -140,7 +140,7 @@
 			/* ── Cards ───────────────────────────────────────── */
 
 			private static function card_general( $g ) {
-				$status = $g( 'seat_reserved_order_status', array( 'processing' => 'processing', 'completed' => 'completed' ) );
+				$status = $g( 'seat_reserved_order_status', array( 'on-hold' => 'on-hold', 'processing' => 'processing', 'completed' => 'completed' ) );
 				if ( ! is_array( $status ) ) {
 					$status = array();
 				}

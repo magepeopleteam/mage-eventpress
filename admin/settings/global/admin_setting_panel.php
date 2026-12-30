@@ -1392,9 +1392,9 @@ tr.payment_tabs_html { display: none !important; }
 							array(
 								'name'    => 'seat_reserved_order_status',
 								'label'   => __( 'Seat Reserved Order Status', 'mage-eventpress' ),
-								'desc'    => __( 'Choose which order statuses count a seat as booked. Default: Processing and Completed.', 'mage-eventpress' ),
+								'desc'    => __( 'Choose which order statuses count a seat as booked. Default: On Hold, Processing, and Completed.', 'mage-eventpress' ),
 								'type'    => 'multicheck',
-								'default' => array( 'processing' => 'processing', 'completed' => 'completed' ),
+								'default' => array( 'on-hold' => 'on-hold', 'processing' => 'processing', 'completed' => 'completed' ),
 								'options' => array(
 									'on-hold'    => __( 'On Hold', 'mage-eventpress' ),
 									'pending'    => __( 'Pending', 'mage-eventpress' ),

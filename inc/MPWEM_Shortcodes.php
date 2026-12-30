@@ -126,7 +126,7 @@
                                     </button>
                                     <button type="button" class="mep_event_list_calender" aria-pressed="false">
                                         <i class="fa-regular fa-calendar-days" aria-hidden="true"></i>
-                                        <span><?php esc_html_e( 'Calender', 'mage-eventpress' ); ?></span>
+                                        <span><?php esc_html_e( 'Calendar', 'mage-eventpress' ); ?></span>
                                     </button>
                                 </div>
                             </div>
@@ -302,12 +302,15 @@
                 <script>
                     jQuery(document).ready(function () {
                         var containerEl = document.querySelector('#mep_event_list_<?php echo esc_attr( $unq_id ); ?>');
-                        var mixer = mixitup(containerEl, {
-                            selectors: {
-                                target: '.mep-event-list-loop',
-                                control: '[data-mixitup-control]'
-                            }
-                        });
+                        var mixer = null;
+                        if (typeof mixitup === 'function' && containerEl && containerEl.querySelector('.mep-event-list-loop')) {
+                            mixer = mixitup(containerEl, {
+                                selectors: {
+                                    target: '.mep-event-list-loop',
+                                    control: '[data-mixitup-control]'
+                                }
+                            });
+                        }
                         // Handle title filter input
                         jQuery('input[name="filter_with_title"]').on('keyup', function () {
                             var searchText = jQuery(this).val().toLowerCase();
@@ -623,12 +626,15 @@
                 <script>
                     jQuery(document).ready(function () {
                         var containerEl = document.querySelector('#mep_event_list_<?php echo esc_attr( $unq_id ); ?>');
-                        var mixer = mixitup(containerEl, {
-                            selectors: {
-                                target: '.mep-event-list-loop',
-                                control: '[data-mixitup-control]'
-                            }
-                        });
+                        var mixer = null;
+                        if (typeof mixitup === 'function' && containerEl && containerEl.querySelector('.mep-event-list-loop')) {
+                            mixer = mixitup(containerEl, {
+                                selectors: {
+                                    target: '.mep-event-list-loop',
+                                    control: '[data-mixitup-control]'
+                                }
+                            });
+                        }
                         // Handle title filter input
                         jQuery('input[name="filter_with_title"]').on('keyup', function () {
                             var searchText = jQuery(this).val().toLowerCase();

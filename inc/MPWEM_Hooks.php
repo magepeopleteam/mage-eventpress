@@ -60,6 +60,7 @@
 				/***********************/
 				add_action( 'mpwem_seat_status', [ $this, 'seat_status' ], 10, 3 );
 				add_action( 'wp_ajax_mpwem_load_seat_status', array( $this, 'mpwem_load_seat_status' ) );
+				add_action( 'wp_ajax_nopriv_mpwem_load_seat_status', array( $this, 'mpwem_load_seat_status' ) );
 				add_action( 'wp_ajax_mpwem_reload_seat_status', array( $this, 'mpwem_reload_seat_status' ) );
 
 				add_action( 'save_post_mep_events', array( $this, 'flush_meta_value_transients' ) );
@@ -476,11 +477,19 @@
 			}
 			/***********************/
 			public function seat_status( $event_id, $event_infos = [], $date = '' ) {
-				// "Seats available" on a cancelled event would read as an invitation to book.
+				// "Seats available" on a cancelled or non-ticket event would be misleading.
 				if ( MPWEM_Global_Function::is_cancelled_event( $event_id ) ) {
 					return;
 				}
+				$event_mode = MPWEM_Global_Function::get_event_mode( $event_id );
+				if ( in_array( $event_mode, array( 'rsvp', 'announcement' ), true ) ) {
+					return;
+				}
 				$event_infos               = (is_array( $event_infos ) && sizeof( $event_infos ) > 0) ? $event_infos : MPWEM_Functions::get_all_info( $event_id );
+				$event_reg_status          = is_array( $event_infos ) && array_key_exists( 'mep_reg_status', $event_infos ) ? $event_infos['mep_reg_status'] : 'on';
+				if ( 'on' !== $event_reg_status ) {
+					return;
+				}
 				$event_recurring			= is_array($event_infos) && array_key_exists( 'mep_enable_recurring', $event_infos ) ? $event_infos['mep_enable_recurring'] : 'no';
 				$show_available_seat       = is_array($event_infos) && array_key_exists( 'mep_available_seat', $event_infos ) ? $event_infos['mep_available_seat'] : 'on';
 				$_single_event_setting_sec = is_array($event_infos) && array_key_exists( 'single_event_setting_sec', $event_infos ) ? $event_infos['single_event_setting_sec'] : [];
@@ -490,7 +499,10 @@
 				$date                      = $date != '' ? $date : $upcoming_date;
 				$date = $event_recurring == 'no' ? $event_infos['event_start_datetime'] : $date;
 
-				if ( $hide_seat_status == 'no' && $date ) { ?>
+				if ( $hide_seat_status == 'no' && $date ) {
+					if ( ! MPWEM_Functions::has_unlimited_capacity( $event_id ) && (int) MPWEM_Functions::get_total_ticket( $event_id, $date ) <= 0 ) {
+						return;
+					} ?>
                     <div class="mpwem_seat_status">
 						<?php require MPWEM_Functions::template_path( 'layout/seat_status.php' ); ?>
                     </div>
@@ -506,7 +518,13 @@
 				if ( ! mep_is_viewable_event( $event_id ) ) {
 					wp_die();
 				}
+				if ( in_array( MPWEM_Global_Function::get_event_mode( $event_id ), array( 'rsvp', 'announcement' ), true ) ) {
+					wp_die();
+				}
 				$date     = isset( $_POST['dates'] ) ? sanitize_text_field( wp_unslash( $_POST['dates'] ) ) : '';
+				if ( '' !== $date && strtotime( $date ) === false ) {
+					wp_die();
+				}
 				require MPWEM_Functions::template_path( 'layout/seat_status.php' );
 				wp_die();
 			}
@@ -838,7 +856,7 @@
 											$links = mep_get_event_calendar_links( $event_id, $occurrence['start'] );
 											?>
 											<div class="mpwem_get_status_calender mpwem_list_date_list">
-												<button type="button" class="mpwem_get_date_list" data-collapse-target="#mpwem_calender_area_<?php echo $event_id; ?>" data-open-text="<?php esc_attr_e( 'Hide Calender', 'mage-eventpress' ); ?>" data-close-text="<?php esc_attr_e( 'Add To Calendar', 'mage-eventpress' ); ?>">
+												<button type="button" class="mpwem_get_date_list" data-collapse-target="#mpwem_calender_area_<?php echo $event_id; ?>" data-open-text="<?php esc_attr_e( 'Hide Calendar', 'mage-eventpress' ); ?>" data-close-text="<?php esc_attr_e( 'Add To Calendar', 'mage-eventpress' ); ?>">
 													<i class="far fa-calendar-plus"></i>&nbsp;&nbsp;
 													<span data-text><?php esc_html_e( 'Add To Calendar', 'mage-eventpress' ); ?></span>
 													

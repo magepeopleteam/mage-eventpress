@@ -182,9 +182,13 @@ function mep_analytics_get_order_statuses() {
 	$_user_set_status = mep_get_option( 'seat_reserved_order_status', 'general_setting_sec', array( 'processing', 'completed' ) );
 	$_order_status    = ! empty( $_user_set_status ) ? $_user_set_status : array( 'processing', 'completed' );
 	$order_status     = array_values( array_filter( (array) $_order_status ) ?: array( 'processing', 'completed' ) );
-	return array_map( function( $s ) {
+	$order_status     = array_map( function( $s ) {
 		return strpos( $s, 'wc-' ) === 0 ? substr( $s, 3 ) : $s;
 	}, $order_status );
+	if ( class_exists( 'MPWEM_Deposit' ) && ! empty( MPWEM_Deposit::$on_hold_is_default ) ) {
+		$order_status = array_values( array_diff( $order_status, array( 'on-hold' ) ) );
+	}
+	return $order_status;
 }
 
 /**
@@ -437,45 +441,91 @@ function mep_analytics_collect_from_orders( $events, $start_ts, $end_ts, $status
 
 			$eid         = $product_to_event[ $product_id ];
 			$event_title = $event_map[ $eid ];
-			$item_qty    = $item->get_quantity();
 			$item_total  = floatval( $item->get_total() );
-			$ticket_type = $item->get_meta( 'Ticket Type' ) ?: $item->get_name();
-			$event_date  = $item->get_meta( 'Event Date' ) ?: date( 'Y-m-d', $order_date_ts );
+			$date_fmt    = date( 'Y-m-d', $order_date_ts );
+			$weekday     = date( 'l', $order_date_ts );
+			$ticket_info = $item->get_meta( '_event_ticket_info', true );
 
-			// Summary
-			$data['tickets_sold'] += $item_qty;
-			$data['total_sales']  += $item_total;
+			$ticket_rows = array();
+			if ( is_array( $ticket_info ) && ! empty( $ticket_info ) ) {
+				$raw_sum = 0.0;
+				foreach ( $ticket_info as $row ) {
+					if ( ! is_array( $row ) ) {
+						continue;
+					}
+					$qty = isset( $row['ticket_qty'] ) ? (int) $row['ticket_qty'] : 0;
+					if ( $qty <= 0 ) {
+						continue;
+					}
+					$price = isset( $row['ticket_price'] ) && is_numeric( $row['ticket_price'] ) ? (float) $row['ticket_price'] : 0.0;
+					$raw_sum += $price * $qty;
+					$raw_date = ! empty( $row['event_date'] ) ? strtotime( (string) $row['event_date'] ) : false;
+					$ticket_rows[] = array(
+						'qty'         => $qty,
+						'ticket_type' => ! empty( $row['ticket_name'] ) && is_scalar( $row['ticket_name'] ) ? (string) $row['ticket_name'] : 'General',
+						'event_date'  => false !== $raw_date ? date( 'Y-m-d', $raw_date ) : date( 'Y-m-d', $order_date_ts ),
+						'row_amount'  => $price * $qty,
+					);
+				}
+				if ( ! empty( $ticket_rows ) && $raw_sum > 0 && abs( $raw_sum - $item_total ) > 0.001 ) {
+					// Scale proportionally so discounts/fees still match WooCommerce line total.
+					$scale = $item_total / $raw_sum;
+					foreach ( $ticket_rows as &$tr ) {
+						$tr['row_amount'] = round( $tr['row_amount'] * $scale, 4 );
+					}
+					unset( $tr );
+				}
+			}
 
-			// By event
-			$data['tickets_by_event'][ $event_title ] = ( $data['tickets_by_event'][ $event_title ] ?? 0 ) + $item_qty;
-
-			// By date
-			$date_fmt = date( 'Y-m-d', $order_date_ts );
-			$data['sales_by_date'][ $date_fmt ] = ( $data['sales_by_date'][ $date_fmt ] ?? 0 ) + $item_total;
-
-			// By weekday
-			$weekday = date( 'l', $order_date_ts );
-			$data['sales_by_weekday'][ $weekday ] = ( $data['sales_by_weekday'][ $weekday ] ?? 0 ) + $item_total;
-
-			// By ticket type
-			$type_label = $ticket_type ?: 'General';
-			$data['ticket_types'][ $type_label ] = ( $data['ticket_types'][ $type_label ] ?? 0 ) + $item_qty;
-
-			// Detailed aggregation
-			if ( ! isset( $event_date_agg[ $eid ] ) ) {
-				$event_date_agg[ $eid ] = array(
-					'event' => $event_title,
-					'dates' => array(),
+			if ( empty( $ticket_rows ) ) {
+				$raw_event_date = $item->get_meta( 'Event Date' );
+				$parsed_date    = $raw_event_date ? strtotime( (string) $raw_event_date ) : false;
+				$ticket_rows[]  = array(
+					'qty'         => (int) $item->get_quantity(),
+					'ticket_type' => $item->get_meta( 'Ticket Type' ) ?: $item->get_name(),
+					'event_date'  => false !== $parsed_date ? date( 'Y-m-d', $parsed_date ) : date( 'Y-m-d', $order_date_ts ),
+					'row_amount'  => $item_total,
 				);
 			}
-			if ( ! isset( $event_date_agg[ $eid ]['dates'][ $event_date ] ) ) {
-				$event_date_agg[ $eid ]['dates'][ $event_date ] = array(
-					'tickets_sold' => 0,
-					'total_sales'  => 0,
-				);
+
+			foreach ( $ticket_rows as $tr ) {
+				$item_qty    = $tr['qty'];
+				$row_total   = (float) $tr['row_amount'];
+				$ticket_type = $tr['ticket_type'] ?: 'General';
+				$event_date  = $tr['event_date'];
+
+				// Summary
+				$data['tickets_sold'] += $item_qty;
+				$data['total_sales']  += $row_total;
+
+				// By event
+				$data['tickets_by_event'][ $event_title ] = ( $data['tickets_by_event'][ $event_title ] ?? 0 ) + $item_qty;
+
+				// By date
+				$data['sales_by_date'][ $date_fmt ] = ( $data['sales_by_date'][ $date_fmt ] ?? 0 ) + $row_total;
+
+				// By weekday
+				$data['sales_by_weekday'][ $weekday ] = ( $data['sales_by_weekday'][ $weekday ] ?? 0 ) + $row_total;
+
+				// By ticket type
+				$data['ticket_types'][ $ticket_type ] = ( $data['ticket_types'][ $ticket_type ] ?? 0 ) + $item_qty;
+
+				// Detailed aggregation
+				if ( ! isset( $event_date_agg[ $eid ] ) ) {
+					$event_date_agg[ $eid ] = array(
+						'event' => $event_title,
+						'dates' => array(),
+					);
+				}
+				if ( ! isset( $event_date_agg[ $eid ]['dates'][ $event_date ] ) ) {
+					$event_date_agg[ $eid ]['dates'][ $event_date ] = array(
+						'tickets_sold' => 0,
+						'total_sales'  => 0,
+					);
+				}
+				$event_date_agg[ $eid ]['dates'][ $event_date ]['tickets_sold'] += $item_qty;
+				$event_date_agg[ $eid ]['dates'][ $event_date ]['total_sales']  += $row_total;
 			}
-			$event_date_agg[ $eid ]['dates'][ $event_date ]['tickets_sold'] += $item_qty;
-			$event_date_agg[ $eid ]['dates'][ $event_date ]['total_sales']  += $item_total;
 		}
 	}
 

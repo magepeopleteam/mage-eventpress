@@ -496,9 +496,9 @@ if ( ! function_exists( 'mep_add_show_sku_post_id_in_event_list_dashboard' ) ) {
 	}
 	if ( ! function_exists( 'mep_get_attendee_info_query' ) ) {
 		function mep_get_attendee_info_query( $event_id, $order_id ) {
-			$_user_set_status    = mep_get_option( 'seat_reserved_order_status', 'general_setting_sec', array( 'processing', 'completed' ) );
-			$_order_status       = ! empty( $_user_set_status ) ? $_user_set_status : array( 'processing', 'completed' );
-			$order_status        = array_values( array_filter( (array) $_order_status ) ?: array( 'processing', 'completed' ) );
+			$_user_set_status    = mep_get_option( 'seat_reserved_order_status', 'general_setting_sec', array( 'on-hold', 'processing', 'completed' ) );
+			$_order_status       = ! empty( $_user_set_status ) ? $_user_set_status : array( 'on-hold', 'processing', 'completed' );
+			$order_status        = array_values( array_filter( (array) $_order_status ) ?: array( 'on-hold', 'processing', 'completed' ) );
 			$order_status_filter = array(
 				'key'     => 'ea_order_status',
 				'value'   => $order_status,
@@ -2933,9 +2933,9 @@ if ( ! function_exists( 'mep_add_show_sku_post_id_in_event_list_dashboard' ) ) {
 	if ( ! function_exists( 'mep_ticket_type_sold' ) ) {
 		function mep_ticket_type_sold( $event_id, $type = '', $date = '' ) {
 			$type             = ! empty( $type ) ? $type : '';
-			$_user_set_status = mep_get_option( 'seat_reserved_order_status', 'general_setting_sec', array( 'processing', 'completed' ) );
-			$_order_status    = ! empty( $_user_set_status ) ? $_user_set_status : array( 'processing', 'completed' );
-			$order_status     = array_values( array_filter( (array) $_order_status ) ?: array( 'processing', 'completed' ) );
+			$_user_set_status = mep_get_option( 'seat_reserved_order_status', 'general_setting_sec', array( 'on-hold', 'processing', 'completed' ) );
+			$_order_status    = ! empty( $_user_set_status ) ? $_user_set_status : array( 'on-hold', 'processing', 'completed' );
+			$order_status     = array_values( array_filter( (array) $_order_status ) ?: array( 'on-hold', 'processing', 'completed' ) );
 			if ( count( $order_status ) > 1 ) { // check if more then one tag
 				$order_status_filter['relation'] = 'OR';
 				foreach ( $order_status as $tag ) { // create a LIKE-comparison for every single tag
